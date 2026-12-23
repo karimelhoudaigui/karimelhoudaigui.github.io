@@ -306,6 +306,131 @@ p + p { margin-top: .9em; }
   .role { align-self: center; }
   .figure { margin: 0; }
 }
+/* Hiking photographs */
+.hiking { container-type: inline-size; }
+.hiking-header, .photo-controls:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+}
+.hiking-header { margin-bottom: .95rem; }
+.hiking-header h2 { margin: 0; }
+.photo-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  background: transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.photo-button:hover:not(:disabled) { background: var(--tint); border-color: currentColor; }
+.photo-button:disabled { opacity: .4; cursor: default; }
+.photo-button::before {
+  content: "";
+  width: .62rem;
+  height: .62rem;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: translateX(-2px) rotate(45deg);
+}
+.photo-button.back::before { transform: translateX(2px) rotate(-135deg); }
+.photo-strip {
+  position: relative;
+  display: flex;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+.hiking:has(.photo-controls:not([hidden])) .photo-strip,
+#full-photos { scrollbar-width: none; }
+#trail-photos {
+  gap: 1rem;
+  margin-top: 1.65rem;
+  /* Two portraits and one landscape, at the same height. */
+  height: calc((100cqw - 2rem) * 6 / 17);
+}
+.shot {
+  display: block;
+  flex: none;
+  height: 100%;
+  max-width: 100%;
+  scroll-snap-align: start;
+  border-radius: .45rem;
+  background: var(--tint);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+.shot:focus-visible { outline: none; position: relative; }
+.shot:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 3px solid white;
+  outline: 2px solid #142f2b;
+  border-radius: .25rem;
+}
+
+.shot img { display: block; width: auto; height: 100%; max-width: 100%; object-fit: cover; }
+.view-cirque { filter: brightness(1.035) saturate(.95); }
+.view-meadow { filter: contrast(1.09) brightness(1.045) saturate(1.05); }
+.view-bivouac { filter: brightness(1.065) saturate(.95); }
+.view-shelter { filter: brightness(1.045) contrast(1.035); }
+@container (max-width: 48rem) {
+  #trail-photos { height: min(105cqw, 26rem); gap: .75rem; }
+  .shot { max-width: 92%; }
+}
+@container (max-width: 26rem) {
+  .hiking-header h2 { font-size: clamp(1.65rem, 7.7cqw, 2rem); }
+  .photo-controls:not([hidden]) { gap: .3rem; }
+}
+html:has(#photo-viewer[open]) { overflow: hidden; }
+#photo-viewer {
+  --line: #ffffff60;
+  --accent: white;
+  --tint: #ffffff24;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) 0 max(8px, env(safe-area-inset-bottom));
+  border: 0;
+  background: #101714;
+  color: white;
+  overflow: hidden;
+}
+#photo-viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .55rem; }
+#photo-viewer::backdrop { background: #101714; }
+#photo-viewer .photo-button:focus-visible { outline-color: white; }
+.close-viewer { justify-self: end; margin-right: max(1rem, env(safe-area-inset-right)); }
+.close-viewer::before, .close-viewer::after {
+  content: "";
+  grid-area: 1 / 1;
+  background: currentColor;
+  border: 0;
+  width: 1.15rem;
+  height: 2px;
+  transform: rotate(45deg);
+}
+.close-viewer::after { transform: rotate(-45deg); }
+#full-photos img {
+  flex: 0 0 100%;
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+#photo-viewer .photo-controls { justify-content: center; gap: 1rem; }
+#photo-viewer output { font-variant-numeric: tabular-nums; min-width: 4rem; text-align: center; }
+
 </style>
 </head>
 <body id="top">
@@ -622,8 +747,45 @@ p + p { margin-top: .9em; }
 </article>
 </div></section>
 <section id="interests" class="section" aria-labelledby="interests-title"><div class="wrap">
-<h2 id="interests-title">Outside the lab</h2>
-<p class="intro">I love hiking in the mountains. What I enjoy most about a long climb is stopping for a moment, turning around, and seeing the valley from a little higher up.</p>
+<div class="hiking">
+  <div class="hiking-header">
+    <h2 id="interests-title">Outside the lab</h2>
+    <div class="photo-controls" hidden>
+      <button type="button" class="photo-button back" aria-label="Previous photo" aria-controls="trail-photos"></button>
+    <button type="button" class="photo-button forward" aria-label="Next photo" aria-controls="trail-photos"></button>
+    </div>
+  </div>
+  <p class="intro">I love hiking in the mountains. What I enjoy most about a long climb is stopping for a moment, turning around, and seeing the valley from a little higher up.</p>
+  <div id="trail-photos" class="photo-strip" role="group" aria-label="Mountain photographs">
+    <a class="shot" href="photos/hike-cirque.svg" aria-haspopup="dialog">
+      <img class="view-cirque" src="photos/hike-cirque.svg" width="1536" height="2048" alt="Karim on a trail below a snow-streaked cirque and a waterfall." loading="lazy" decoding="async">
+    </a>
+    <a class="shot" href="photos/hike-pass.svg" aria-haspopup="dialog">
+      <img class="view-pass" src="photos/hike-pass.svg" width="2048" height="1536" alt="A red and black pack resting on a rocky pass in the midday sun." loading="lazy" decoding="async">
+    </a>
+    <a class="shot" href="photos/hike-ridge.svg" aria-haspopup="dialog">
+      <img class="view-ridge" src="photos/hike-ridge.svg" width="1536" height="2048" alt="A hiker looking across snow-covered peaks, in black and white." loading="lazy" decoding="async">
+    </a>
+    <a class="shot" href="photos/hike-bivouac.svg" aria-haspopup="dialog">
+      <img class="view-bivouac" src="photos/hike-bivouac.svg" width="1536" height="2048" alt="A tent and a small mountain refuge below sunlit cliffs." loading="lazy" decoding="async">
+    </a>
+    <a class="shot" href="photos/hike-meadow.svg" aria-haspopup="dialog">
+      <img class="view-meadow" src="photos/hike-meadow.svg" width="1536" height="2048" alt="A tent on a grassy slope above a valley filled with clouds." loading="lazy" decoding="async">
+    </a>
+    <a class="shot" href="photos/hike-shelter.svg" aria-haspopup="dialog">
+      <img class="view-shelter" src="photos/hike-shelter.svg" width="1536" height="2048" alt="A wooden hut with a snow-covered roof on a winter hillside." loading="lazy" decoding="async">
+    </a>
+  </div>
+</div>
+<dialog id="photo-viewer" aria-label="Mountain photographs">
+  <button type="button" class="photo-button close-viewer" aria-label="Close photo viewer" autofocus></button>
+  <div id="full-photos" class="photo-strip"></div>
+  <div class="photo-controls">
+    <button type="button" class="photo-button back" aria-label="Previous photo" aria-controls="full-photos"></button>
+    <output aria-live="polite" aria-atomic="true"></output>
+    <button type="button" class="photo-button forward" aria-label="Next photo" aria-controls="full-photos"></button>
+  </div>
+</dialog>
 </div></section>
 <section id="contact" class="section"><div class="wrap"><p class="eyebrow">06 / Get in touch</p><h2>Contact</h2><p>For research collaborations, scientific software projects, or professional opportunities.</p><p><a href="mailto:karim.el-houdaigui@labri.fr">karim.el-houdaigui@labri.fr</a> · <a href="https://github.com/karimelhoudaigui">GitHub ↗</a></p></div></section>
 </main>
@@ -669,6 +831,100 @@ window.addEventListener("hashchange", openLinkedContribution);
 openLinkedContribution();
 updateContributionToggle();
 contributionToggle.hidden = false;
+
+// Use native touch scrolling for the strip and the full-size viewer.
+function setupHikingGallery() {
+  const strip = document.getElementById("trail-photos");
+  const shots = Array.from(strip.children);
+  const viewer = document.getElementById("photo-viewer");
+  if (typeof viewer.showModal !== "function" || !window.ResizeObserver) return;
+  const full = document.getElementById("full-photos");
+  const count = viewer.querySelector("output");
+  const controls = strip.closest(".hiking").querySelector(".photo-controls");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const last = shots.length - 1;
+  let active = 0;
+
+  function scrollToPhoto(track, index, instant = false) {
+    const target = track.children[Math.max(0, Math.min(last, index))];
+    track.scrollTo({
+      left: target.offsetLeft,
+      behavior: instant || reduced.matches ? "instant" : "smooth"
+    });
+  }
+
+  function wireNavigation(scope, track, buttons) {
+    const back = buttons.querySelector(".back");
+    const forward = buttons.querySelector(".forward");
+    function refresh() {
+      back.disabled = track.scrollLeft < 1;
+      forward.disabled = track.scrollLeft + track.clientWidth >= track.scrollWidth - 1;
+      if (track !== full || !viewer.open || !full.clientWidth) return;
+      active = Math.max(0, Math.min(last, Math.round(full.scrollLeft / full.clientWidth)));
+      const value = (active + 1) + " / " + shots.length;
+      if (count.value !== value) count.value = value;
+    }
+    function step(direction) {
+      const positions = Array.from(track.children);
+      const next = direction > 0
+        ? positions.findIndex(item => item.offsetLeft > track.scrollLeft + 1)
+        : positions.findLastIndex(item => item.offsetLeft < track.scrollLeft - 1);
+      if (next !== -1) scrollToPhoto(track, next);
+    }
+    back.addEventListener("click", () => step(-1));
+    forward.addEventListener("click", () => step(1));
+    track.addEventListener("scroll", refresh, { passive: true });
+    scope.addEventListener("keydown", event => {
+      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      const key = event.key;
+      if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+      event.preventDefault();
+      const direction = key === "ArrowRight" ? 1 : -1;
+      const bound = key === "Home" ? 0 : key === "End" ? last : null;
+      const focus = shots.indexOf(document.activeElement);
+      if (focus !== -1) {
+        const index = bound ?? Math.min(last, Math.max(0, focus + direction));
+        shots[index].focus({ preventScroll: true });
+        scrollToPhoto(strip, index);
+      } else if (bound !== null) {
+        scrollToPhoto(track, bound);
+      } else step(direction);
+    });
+    new ResizeObserver(refresh).observe(track);
+    refresh();
+    return refresh;
+  }
+
+  controls.hidden = false;
+  wireNavigation(strip.closest(".hiking"), strip, controls);
+  const syncViewer = wireNavigation(viewer, full, viewer);
+  shots.forEach((shot, index) => {
+    shot.addEventListener("click", event => {
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+      event.preventDefault();
+      if (!full.children.length) {
+        for (const link of shots) {
+          const image = link.querySelector("img").cloneNode();
+          image.loading = "eager";
+          full.append(image);
+        }
+      }
+      viewer.showModal();
+      scrollToPhoto(full, index, true);
+      syncViewer();
+    });
+  });
+  viewer.querySelector(".close-viewer").addEventListener("click", () => viewer.close());
+  viewer.addEventListener("close", () => {
+    const selected = shots[active];
+    if (selected.offsetLeft < strip.scrollLeft ||
+        selected.offsetLeft + selected.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+      scrollToPhoto(strip, active, true);
+    }
+    selected.focus({ preventScroll: true });
+  });
+}
+setupHikingGallery();
 </script>
 </body>
 </html>
