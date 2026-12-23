@@ -234,6 +234,39 @@ p + p { margin-top: .9em; }
   padding-block: 1.15rem;
 }
 .row h3 { margin-bottom: .35rem; }
+.publications h3 { text-wrap: balance; }
+.row .location { display: block; margin-top: .2rem; }
+.row .references { margin-top: .4rem; }
+.role-details { margin-top: .3rem; }
+.role-details > summary {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  width: fit-content;
+  min-height: 44px;
+  padding-block: .45rem;
+  cursor: pointer;
+  list-style: none;
+  color: var(--accent);
+  font-size: .9375rem;
+  font-weight: 650;
+}
+.role-details > summary::-webkit-details-marker { display: none; }
+.role-details > summary::before {
+  content: "";
+  flex: 0 0 .45rem;
+  height: .45rem;
+  margin-left: .1rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  rotate: -45deg;
+}
+.role-details[open] > summary::before { rotate: 45deg; margin-bottom: .2rem; }
+.role-details > summary:hover { text-decoration: underline; text-underline-offset: .22em; }
+.role-details p, .role-details ul { margin-block: .45rem .8rem; }
+.role-details ul { padding-inline-start: 1.2rem; }
+.role-details li + li { margin-top: .4rem; }
+.role-details li::marker { color: var(--accent); }
 .education { margin-block: .6rem 0; padding-inline-start: 1.2rem; }
 .education li + li { margin-top: .6rem; }
 .skills { display: grid; gap: .9rem; }
@@ -259,6 +292,8 @@ p + p { margin-top: .9em; }
   .header-inner { flex-direction: column; align-items: stretch; }
 }
 @media (max-width: 41rem) {
+  .row .location { display: inline; }
+  .row .location::before { content: " · "; }
   .site-nav { gap: .15rem .65rem; }
   .category-nav, .platform-tools, .projects, .split, .row { grid-template-columns: 1fr; }
 }
@@ -512,16 +547,80 @@ p + p { margin-top: .9em; }
 </article>
 </div></div></section>
 <section id="experience" class="section"><div class="wrap"><p class="eyebrow">03 / Career</p><h2>Experience</h2>
-<article class="row"><div class="date">2026 — Present</div><div><h3>LaBRI · Maison du Quantique Nouvelle-Aquitaine</h3><p><strong>Research Engineer, HybQuant.</strong> Quantum algorithm simulation, scientific software, and industry use-case development.</p></div></article>
-<article class="row"><div class="date">Feb–Aug 2025</div><div><h3>Inria</h3><p><strong>Research Engineer, QUACS team — with Pablo Arnault.</strong> Contributed to the theoretical study of quantum reference frames, supported by numerical analysis and Python, NumPy, and SciPy tools.</p></div></article>
-<article class="row"><div class="date">2023–2024</div><div><h3>ArianeGroup</h3><p><strong>Launch Engineer.</strong> Reorganized and maintained Fortran and Python simulation code. Conducted CFD and sensitivity studies and performed statistical post-processing.</p></div></article>
-<article class="row"><div class="date">Feb–Jun 2023</div><div><h3>Kesk’IA / EvoluKid</h3><p><strong>Computer Vision Intern.</strong> Built a prototype for detecting and geolocating urban objects with YOLOv5 and OpenCV, from data preprocessing through model evaluation.</p></div></article>
-<article class="row"><div class="date">2021–2023</div><div><h3>AXA Investment Managers</h3><p><strong>Software Engineer.</strong> Developed and maintained front-office applications in C# and .NET using WPF, Blazor, SQL Server, REST APIs, and Azure DevOps.</p></div></article>
+<article class="row" id="labri">
+  <div class="date">2026 — Present<span class="location">Bordeaux, France</span></div>
+  <div>
+    <h3>LaBRI · Maison du Quantique Nouvelle-Aquitaine</h3>
+    <p><strong>Research Engineer.</strong> I develop quantum simulation software in LaBRI’s <a href="https://quantique.labri.fr/">ICQ group</a> and work with industry partners through <a href="https://quantique.labri.fr/hybquant/">HybQuant</a> to benchmark algorithms on practical problems.</p>
+  </div>
+</article>
+<article class="row" id="inria">
+  <div class="date">Feb–Aug 2025<span class="location">Gif-sur-Yvette, France</span></div>
+  <div>
+    <h3>Inria · <a href="https://lmf.cnrs.fr/Research/Quant">QuaCS</a></h3>
+    <p><strong>Research Engineer.</strong> Under the supervision of <a href="https://pabloarnaultdemateo.fr/en/">Pablo Arnault</a>, I studied how to describe a Dirac particle from the perspective of another quantum particle. I later developed this work into a <a href="https://arxiv.org/abs/2612.13100">preprint on quantum reference frames</a>.</p>
+    <details class="role-details">
+      <summary>From the Inria project to the preprint</summary>
+      <p>In the Quantum Computation Structures team at the <a href="https://lmf.cnrs.fr/">Laboratoire Méthodes Formelles</a>, I studied translations and Lorentz boosts between quantum reference frames. Each particle has its own spinor space, so I had to track how a change of frame acts on each one. Hadrien Kerkhof helped me with the boost calculations. I used Python, NumPy and SciPy for numerical checks.</p>
+      <p><strong>Changing the spatial origin.</strong> In the preprint, I show that at fixed time in one spatial dimension, the probe’s momentum generally couples to the frame’s spinor. For an initially separated Dirac generator, the coupling vanishes exactly when the particle chosen as the new origin has zero kinetic coefficient in the original generator.</p>
+      <p><strong>Changing velocity.</strong> For two ideal frames described by their rapidities, I constructed a common physical Hilbert space by averaging over shared boosts. For a free massive Dirac particle, I showed how the resulting unitary change of frame acts on positive-energy solutions.</p>
+    </details>
+  </div>
+</article>
+<article class="row" id="arianegroup">
+  <div class="date">2023–2024<span class="location">Paris, France</span></div>
+  <div>
+    <h3>ArianeGroup</h3>
+    <p><strong>Software Engineer, Launch Simulation.</strong> I reorganized the launch simulation software for the <a href="https://www.ariane.group/en/defence-systems/deterrence/">M51 program</a> and developed Fortran and Python code for aerodynamic and hydrodynamic studies in the Aerospace Department.</p>
+    <details class="role-details">
+      <summary>Flight simulation and sensitivity analysis</summary>
+      <p>I used the existing launch codes to model the launcher’s behavior and applied singularity methods in computational fluid dynamics (CFD) studies.</p>
+      <p>I ran sensitivity studies to measure how changes in input parameters affected simulated launches. I then analyzed the simulated flight data statistically to interpret the physical effects behind those variations.</p>
+    </details>
+  </div>
+</article>
+<article class="row" id="keskia">
+  <div class="date">Feb–Jun 2023<span class="location">Marseille, France</span></div>
+  <div>
+    <h3>Kesk’IA / EvoluKid</h3>
+    <p><strong>Machine Learning Developer.</strong> Selected from 480 applicants for <a href="https://www.evolukid.com/">EvoluKid</a>’s <a href="https://news.sap.com/france/2023/04/insertion-professionnelle-et-egalite-des-chances-sap-france-sassocie-avec-evolukid-et-les-territoires-de-lens-lievin-et-aix-marseille-pour-lancer-un-programme-dexcellence-auto/" hreflang="fr">Kesk’IA program in Marseille</a>, I built a YOLOv5 prototype to detect and geolocate litter on the city’s streets.</p>
+    <details class="role-details">
+      <summary>Image processing and model training</summary>
+      <p>I processed photographs and surveillance camera images in Python using OpenCV, TensorFlow and PyTorch. I then trained and evaluated the detector on this dataset.</p>
+      <p>I was selected to present the project to representatives from L’Oréal and SAP.</p>
+    </details>
+  </div>
+</article>
+<article class="row" id="axa-im">
+  <div class="date">2021–2023<span class="location">Paris, France</span></div>
+  <div>
+    <h3>AXA Investment Managers</h3>
+    <p><strong>Front Office Software Engineer.</strong> I built and maintained C#/.NET applications for <a href="https://www.axa.com/about-us/2022-integrated-report-asset-management">AXA IM</a>’s front office. I worked on transaction calculations, fund data and dashboards for exploring large financial datasets.</p>
+    <details class="role-details">
+      <summary>Desktop applications, dashboards and testing</summary>
+      <ul>
+        <li>Developed WPF interfaces with DevExpress and wrote NUnit tests for transaction calculations.</li>
+        <li>Built Blazor dashboards in C#, HTML and CSS using REST APIs and SQL Server.</li>
+        <li>Used multithreading to consolidate records on fund units and their holders. Built a WinForms application to extract and parse data from Excel workbooks.</li>
+        <li>Used Git and Azure DevOps for CI/CD. Our Agile team combined Kanban with Extreme Programming (XP) practices.</li>
+      </ul>
+    </details>
+  </div>
+</article>
 </div></section>
 <section class="section" id="education"><div class="wrap"><p class="eyebrow">04 / Training and tools</p><h2>Education &amp; Skills</h2>
 <div class="split"><div><h3>Education</h3><ul class="education"><li>Master’s in Quantum and Distributed Computing, Université Paris-Saclay · 2024–2025</li><li>Engineering degree, École Centrale · 2021–2024</li><li>Bachelor’s in Applied and Computational Mathematics, Université Paris-Saclay · 2018–2021</li></ul></div><div class="skills"><article><h3>Quantum computing</h3><p>Pulser, Qiskit, simulation, circuits, and hybrid methods.</p></article><article><h3>Scientific computing</h3><p>Python, NumPy, SciPy, C++, Fortran, HPC, and numerical analysis.</p></article><article><h3>Software engineering</h3><p>C#/.NET, SQL, REST APIs, Git, testing, and CI/CD.</p></article><article><h3>Computer vision</h3><p>OpenCV, PyTorch, TensorFlow, and YOLOv5.</p></article></div></div>
 </div></section>
-<section id="publications" class="section publications"><div class="wrap"><p class="eyebrow">05 / Research outputs</p><h2>Publications</h2><p class="intro">References for work at Inria and Maison du Quantique will be listed here as they become public.</p></div></section>
+<section id="publications" class="section publications"><div class="wrap"><p class="eyebrow">05 / Research outputs</p><h2>Publications</h2>
+<article class="row" id="dirac">
+  <div class="date"><time datetime="2026-12-08">8 Dec 2026</time><span class="location">Preprint</span></div>
+  <div>
+    <h3><a href="https://arxiv.org/abs/2612.13100">Dirac generators and quantum reference frames in 1 + 1 dimensions</a></h3>
+    <p>Karim El Houdaigui</p>
+    <p class="references"><a href="https://arxiv.org/abs/2612.13100">arXiv:2612.13100</a> · <a href="https://arxiv.org/pdf/2612.13100" aria-label="Read the Dirac preprint (PDF)">PDF</a> · <a href="#inria">Research at Inria</a></p>
+  </div>
+</article>
+</div></section>
 <section id="interests" class="section" aria-labelledby="interests-title"><div class="wrap">
 <h2 id="interests-title">Outside the lab</h2>
 <p class="intro">I love hiking in the mountains. What I enjoy most about a long climb is stopping for a moment, turning around, and seeing the valley from a little higher up.</p>
