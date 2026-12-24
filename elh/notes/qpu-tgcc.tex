@@ -1,0 +1,878 @@
+\documentclass[11pt,aspectratio=43]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,textcomp}
+\usepackage{amsmath,amssymb,booktabs,array,graphicx,listings,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,fit}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}[frame number]
+\setbeamercolor{page number in head/foot}{fg=black}
+\setbeamerfont{page number in head/foot}{size=\fontsize{6}{7}\selectfont}
+\definecolor{bleu}{RGB}{51,51,179}
+\definecolor{fonce}{RGB}{0,0,128}
+\definecolor{rouge}{RGB}{182,50,29}
+\definecolor{vert}{RGB}{41,112,68}
+\definecolor{orange}{RGB}{188,89,13}
+\definecolor{violet}{RGB}{108,57,152}
+\definecolor{gris}{RGB}{87,94,105}
+\setbeamercolor{structure}{fg=bleu}
+\setbeamercolor{alerted text}{fg=fonce}
+\setbeamerfont{section in toc}{size=\small}
+\setbeamerfont{subsection in toc}{size=\footnotesize}
+\setbeamertemplate{section in toc shaded}[default][20]
+\setbeamertemplate{subsection in toc shaded}[default][20]
+\setbeamertemplate{itemize subitem}[triangle]
+\hypersetup{colorlinks=false,pdfauthor={Karim El Houdaigui et Laurent Facq},pdftitle={Les processeurs quantiques du TGCC : Ruby et Lucy},pdfsubject={Séminaire de la Maison du Quantique de Nouvelle-Aquitaine}}
+\newcommand{\code}[1]{{\small\texttt{#1}}}
+\newcommand{\lien}[2]{\href{#1}{\textcolor{rouge}{#2}}}
+\newcommand{\base}[1]{\ensuremath{\lvert #1\rangle}}
+\newcommand{\credit}[1]{\par\medskip{\scriptsize\color{gris}#1\par}}
+\newcommand{\micron}{\,\mu\mathrm{m}}
+\newcommand{\conseil}[2]{\note{\textbf{Animation}\par #1\par\medskip\textbf{Sources}\par #2}}
+\newcommand{\plancourant}[1]{\begin{frame}{Plan\enspace #1}\tableofcontents[currentsection,hideothersubsections]\end{frame}}
+\newcommand{\plansous}[1]{\begin{frame}{Plan\enspace #1}\tableofcontents[currentsection,currentsubsection,hideothersubsections]\end{frame}}
+\setbeamertemplate{note page}[plain]
+\ifdefined\AvecNotes\setbeameroption{show notes}\else\setbeameroption{hide notes}\fi
+\lstset{basicstyle=\footnotesize\ttfamily,keywordstyle=\bfseries\color{green!50!black},
+ stringstyle=\color{rouge},commentstyle=\itshape\color{teal!85!black},showstringspaces=false,
+ columns=fullflexible,keepspaces=true,upquote=true,tabsize=4,aboveskip=.5em,belowskip=.5em,
+ morekeywords={as,with},emph={IsingAQPU,PasqalQPU,AnalogQPU,QuandelaQPU,PyLinalg,QLMaaSConnection,Program,perceval},emphstyle=\color{blue}}
+\tikzset{fleche/.style={-{Stealth[length=2.2mm]},line width=.7pt,gris},
+  etape/.style={draw=#1,fill=#1!6,align=center,inner sep=4pt,font=\small,text=#1!75!black,line width=.55pt},
+  atome/.style={circle,draw=#1!70!black,fill=#1!14,minimum size=7.8mm,inner sep=0pt,text=#1!75!black,thick},
+  leg/.style={font=\scriptsize,align=center,gris},
+  fil/.style={line width=.8pt,bleu!85!black}}
+\title{Ruby et Lucy, les processeurs quantiques du TGCC}
+\author{Karim El Houdaigui et Laurent Facq}
+\institute{Maison du Quantique de Nouvelle-Aquitaine, LaBRI et IMB, Université de Bordeaux}
+\date{Séminaire de formation 2026}
+\begin{document}
+
+% 1. Couverture. Les coordonnées reprennent la page de titre du modèle au format 4:3.
+\begin{frame}[plain]
+\centering
+\begin{tikzpicture}[remember picture,overlay,x=1bp,y=-1bp]
+\begin{scope}[shift={(current page.north west)}]
+\node[anchor=base,text=bleu,font=\Large] at (181.42,65.95) {Ruby et Lucy, les processeurs quantiques du TGCC};
+\node[anchor=base] at (181.42,104.2) {Karim {\rmfamily\scshape El Houdaigui}\enspace et\enspace Laurent {\rmfamily\scshape Facq}};
+\node[anchor=base,font=\scriptsize] at (181.42,122) {Maison du Quantique de Nouvelle-Aquitaine};
+\node[anchor=base,font=\scriptsize] at (181.42,133.5) {LaBRI et IMB, Université de Bordeaux};
+\node[anchor=base] at (181.42,153.2) {Séminaire de formation 2026};
+\node at (55,222) {\includegraphics[height=35bp]{figures/hqi.png}};
+\node at (219,222) {\includegraphics[height=31bp]{figures/cnrs.png}};
+\node at (295,222) {\includegraphics[width=85bp]{figures/bordeaux.png}};
+\end{scope}
+\end{tikzpicture}
+\conseil{Demander qui a déjà lancé un calcul sur une grappe et qui a déjà reçu les résultats d'un processeur quantique. Prévoir environ une heure, avec deux exercices au tableau.}{Adaptation du cours de Harold Erbin, \emph{Introduction to TGCC quantum stack}, IPhT, CEA Saclay, 2024--2026. Crédits des visuels dans le dossier des sources.}
+\end{frame}
+
+% 2
+\section{Introduction}
+\plancourant{1. Introduction}
+
+% 3
+\begin{frame}{Deux processeurs quantiques au TGCC}
+Au Très Grand Centre de calcul (TGCC) du CEA, nous avons utilisé deux processeurs quantiques (QPU) via la plateforme hybride de calcul haute performance et quantique (HQI).
+\begin{center}
+\begin{tabular}{@{}c@{\qquad}c@{}}
+\includegraphics[height=32mm]{figures/ruby.png}&
+\includegraphics[height=32mm]{figures/lucy.jpg}\\[3pt]
+\textbf{Ruby} (Pasqal)&\textbf{Lucy} (Quandela)\\
+\small Atomes neutres &\small Photons
+\end{tabular}
+\end{center}
+\credit{Photos du TGCC. Ruby, CEA \quad Lucy, Quandela et CEA}
+\conseil{Faire nommer les objets qui portent l'information. Un site atomique, un photon et un mode optique désignent trois objets physiques différents. HPC désigne le calcul haute performance.}{GENCI, présentation de la plateforme HQI, 2026. CEA, documentation publique du TGCC, rubrique Quantum software stack.}
+\end{frame}
+
+% 4
+\begin{frame}{Deux problèmes de graphes au TGCC}
+\textbf{Ruby (Pasqal) \enspace Quantum Max-Cut}
+\par\smallskip
+Sur une arête, comment distinguer deux états qui donnent les mêmes bits en base $Z$ mais des scores différents ?
+\par\smallskip
+\lien{https://github.com/karimelhoudaigui/quantum-maxcut-pasqal-ising}{\code{quantum-maxcut-pasqal-ising}}
+\par\bigskip
+\textbf{Lucy (Quandela) \enspace Partition équilibrée}
+\par\smallskip
+Comment deux clics de détecteurs peuvent-ils désigner une coupe optimale d'un chemin à quatre sommets ?
+\par\smallskip
+\lien{https://github.com/karimelhoudaigui/photonic-balanced-partitioning}{\code{photonic-balanced-partitioning}}
+\par\bigskip
+\alert{Dans les deux cas, on prépare le programme, on suit son exécution au TGCC et on vérifie ce que mesure le QPU.}
+\conseil{Demander ce que représente un bit sur chaque machine. Sur Ruby, deux sites portent l'arête logique. Sur Lucy, chaque détecteur correspond à un sommet du chemin. Les participants peuvent traiter les mesures sans compte TGCC.}{Les deux liens mènent aux projets. Les données de l'atelier sont tirées des archives des campagnes Ruby et Lucy de 2026.}
+\end{frame}
+
+% 5
+\begin{frame}{Du projet de recherche aux mesures}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[etape=bleu,minimum width=2.35cm] (projet) at (0,0) {Projet eDARI\\\scriptsize Accès et quotas};
+\node[etape=vert,minimum width=3.1cm] (prog) at (3.4,0) {Programme local\\\scriptsize Simulation et tests};
+\node[etape=orange,minimum width=3.35cm] (hpc) at (7.4,0) {Calcul au TGCC\\\scriptsize Conteneur \texttt{ccc-quantum}};
+\draw[fleche] (projet)--(prog);
+\draw[fleche] (prog)--(hpc);
+\node[etape=violet,minimum width=3.35cm] (q) at (7.4,-1.55) {Qaptiva Access\\\scriptsize Service QLMaaS};
+\draw[fleche] (hpc)--(q);
+\node[etape=vert,minimum width=2.85cm] (qlm) at (0.25,-3.15) {QLM40\\\scriptsize Émulation};
+\node[etape=bleu,minimum width=2.85cm] (rb) at (3.65,-3.15) {Ruby\\\scriptsize Registre atomique};
+\node[etape=orange,minimum width=3.35cm] (lc) at (7.4,-3.15) {Lucy\\\scriptsize Circuit photonique};
+\draw[gris,line width=.7pt] (q.south)--++(0,-.32) coordinate (d) -- (d-|qlm);
+\foreach \x in {qlm,rb,lc}{\draw[fleche] (d-|\x)--(\x.north);}
+\node[etape=gris,minimum width=10.25cm] (r) at (3.95,-4.75) {Résultats sauvegardés et analyse sur CPU};
+\foreach \x in {qlm,rb,lc}{\draw[fleche] (\x.south)--(\x|-r.north);}
+\end{tikzpicture}
+\par\medskip
+\small Le programme classique choisit la cible. Un même projet peut utiliser plusieurs machines si ses droits le permettent.
+\conseil{Suivre d'abord la branche QLM40. Reprendre ensuite le trajet pour Ruby, puis Lucy. Les trois branches représentent des choix de cible. Chaque soumission vise une cible donnée.}{H. Erbin, p. 5 et 29--31. Documentation TGCC, Quantum software stack, rubriques Connection and environment et Using Qaptiva.}
+\end{frame}
+
+% 6
+\section{Accès au TGCC}
+\plancourant{2. Accès au TGCC}
+
+% 7
+\begin{frame}{Les accès à vérifier avant la première séance}
+\begin{enumerate}\setlength\itemsep{8pt}
+\item Dans \lien{https://www.edari.fr/}{eDARI}, vérifier le rattachement au projet et les ressources que GENCI lui a attribuées.
+\item Vérifier que le compte personnel permet de se connecter au TGCC depuis une adresse réseau autorisée.
+\item Identifier une partition de calcul accessible au projet pour les simulations et le prétraitement.
+\item Tester séparément l'accès au service quantique et les droits sur la cible prévue pour la séance.
+\end{enumerate}
+\medskip
+\alert{Une connexion SSH réussie valide uniquement l'accès au centre.}
+\conseil{Distinguer l'allocation du projet et l'autorisation individuelle. Avant une séance collective, vérifier les comptes sans demander aux participants de communiquer leurs identifiants.}{H. Erbin, p. 3, 7 et 11--13. Portail eDARI de GENCI.}
+\end{frame}
+
+% 8
+\begin{frame}[fragile]{Diagnostic d'une erreur d'accès à QLMaaS}
+Dans le conteneur, ce test vérifie l'initialisation du client.
+\begin{lstlisting}[language=Python]
+from qlmaas.qpus import AnalogQPU
+\end{lstlisting}
+Exemple d'erreur lors de la connexion au service
+\begin{lstlisting}[basicstyle=\footnotesize\ttfamily\color{rouge}]
+RuntimeError: Code 401 - Unauthorized:
+Invalid certificate
+\end{lstlisting}
+\begin{itemize}
+\item Vérifier que le terminal utilise bien \code{ccc-quantum}.
+\item Si l'erreur persiste, demander au support de vérifier les droits et le certificat du compte.
+\item Joindre le message d'erreur, la cible et l'heure du test. Retirer les secrets et les données personnelles des journaux.
+\end{itemize}
+\conseil{Le message reproduit un incident d'accès. Un import qui réussit ne prouve pas qu'une soumission physique sera acceptée. Ne jamais transmettre de jeton ou de clé privée.}{H. Erbin, p. 7--8. CEA, documentation publique TGCC, configuration de Qaptiva Access.}
+\end{frame}
+
+% 9
+\begin{frame}{Où exécuter chaque commande ?}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[font=\small\bfseries,text=bleu] at (0,0) {Terminal du TGCC};
+\node[font=\small\bfseries,text=vert] at (5.8,0) {Dans \texttt{ccc-quantum}};
+\node[etape=bleu,minimum width=4.5cm,minimum height=1.35cm] (host) at (0,-1.05) {\texttt{ccc\_myproject}\\\texttt{ccc\_mprun}, \texttt{ccc\_msub}};
+\node[etape=vert,minimum width=4.65cm,minimum height=1.35cm] (cont) at (5.8,-1.05) {Python, myQLM, Pulser\\Perceval, QLMaaS};
+\draw[fleche] (host)--(cont);
+\node[leg] at (0,-2.14) {Réserver des ressources};
+\node[leg] at (5.8,-2.14) {Préparer le programme quantique};
+\end{tikzpicture}
+\medskip
+\begin{itemize}\setlength\itemsep{5pt}
+\item Le système hôte gère les partitions et les tâches classiques.
+\item Le conteneur fournit les bibliothèques et la configuration du service quantique.
+\item Si le conteneur ne reconnaît pas une commande \code{ccc\_*}, revenir au terminal du TGCC avec \code{exit}.
+\end{itemize}
+\conseil{Faire identifier le terminal actif avant de lancer une commande. Les commandes de gestion de la grappe sont généralement absentes du conteneur.}{H. Erbin, p. 9. CEA, Quantum software stack, Connection and environment.}
+\end{frame}
+
+% 10
+\begin{frame}{Temps de calcul et accès aux QPU}
+\begin{itemize}\setlength\itemsep{7pt}
+\item \textbf{Calcul classique}
+  \begin{itemize}
+  \item Les simulations et le prétraitement mobilisent des cœurs CPU ou des GPU sur une partition.
+  \item Consulter les ressources du projet avec \code{ccc\_myproject} et leur consommation avec \code{ccc\_compuse}.
+  \end{itemize}
+\item \textbf{Ressources quantiques}
+  \begin{itemize}
+  \item Vérifier les droits et le budget de chaque cible auprès du responsable du projet.
+  \item Prévoir les essais de contrôle et les répétitions en plus des mesures principales.
+  \end{itemize}
+\end{itemize}
+\medskip
+\alert{Le nombre de tirs ne suffit pas à prévoir le temps facturé.}
+\conseil{Demander qui contrôle l'allocation du projet. Les conditions de décompte dépendent du service et peuvent évoluer. Éviter de déduire une durée facturée à partir des seuls tirs.}{H. Erbin, p. 10--11. GENCI, portail eDARI.}
+\end{frame}
+
+% 11
+\begin{frame}{Combien de tirs prévoir sur Ruby ?}
+Un \alert{tir} correspond à une répétition du programme. Le 4 décembre 2026, nous avons étudié une arête de Quantum Max-Cut avec trois réglages de lecture.
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Série & $Z$ & $X$ & $Y$ & Total\\
+\midrule
+Préparation initiale & 300 & 400 & 400 & 1\,100\\
+Contrôle visant le triplet & 100 & 100 & 100 & 300\\
+Répétition de la préparation & 150 & 150 & 150 & 450\\
+\midrule
+Ensemble & 550 & 650 & 650 & \textbf{1\,850}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\smallskip
+\alert{Pourquoi réserver 300 tirs au contrôle ?}
+\par\smallskip
+Changer la préparation permet de vérifier si les mesures en $X$ et en $Y$ réagissent au changement d'état.
+\credit{Campagne Ruby du 4 décembre 2026, tableau 4. Les colonnes indiquent les réglages demandés.}
+\conseil{Faire totaliser les trois lignes. Sans le contrôle, il resterait 1\,550 tirs. Le contrôle cible un triplet, mais sa préparation n'est pas certifiée. Distinguer cette expérience du premier essai en Z du 30 novembre et du contrôle du 10 décembre.}{Rapport Quantum Max-Cut sur Ruby, section 7.3.1, tableau 4, p. 18.}
+\end{frame}
+
+% 12
+\begin{frame}{Documentation et assistance}
+\begin{itemize}\setlength\itemsep{8pt}
+\item \lien{https://www-hpc.cea.fr/tgcc-public/en/html/toc/fulldoc/QuantumSoftwareStack.html}{Documentation publique du TGCC}\\
+\smallskip La rubrique \emph{Quantum software stack} décrit le conteneur, les émulateurs et les exemples d'exécution.
+\item \lien{https://www-eu.ccc.cea.fr/}{Documentation interne du centre}\\
+\smallskip Consulter les consignes de connexion et les informations propres aux ressources du projet.
+\item \lien{mailto:hotline.tgcc@cea.fr}{\texttt{hotline.tgcc@cea.fr}}\\
+\smallskip Indiquer la commande minimale, l'heure avec le fuseau, le logiciel et les identifiants de tâche disponibles.
+\end{itemize}
+\medskip
+Les exemples installés se trouvent dans \code{/opt/tutorials}.
+\conseil{Montrer les liens cliquables et signaler que les versions installées peuvent différer de celles des tutoriels du fournisseur. Vérifier les annonces du centre avant la séance.}{H. Erbin, p. 12. CEA, documentation publique TGCC, Quantum software stack.}
+\end{frame}
+
+% 13
+\begin{frame}[fragile]{Connexion au TGCC depuis le laboratoire}
+Exemple de configuration dans \code{\textasciitilde/.ssh/config} sur le poste local.
+\begin{lstlisting}[language=bash]
+Host tgcc
+    HostName irene-eu.ccc.cea.fr
+    User mon_identifiant
+\end{lstlisting}
+\begin{enumerate}
+\item Remplacer le nom d'utilisateur et vérifier le serveur indiqué à l'ouverture du compte.
+\item Depuis le réseau autorisé, lancer \code{ssh tgcc} et suivre la procédure d'authentification du centre.
+\item Vérifier le projet puis l'environnement de travail.
+\end{enumerate}
+\begin{lstlisting}[language=bash]
+ccc_myproject
+pwd
+\end{lstlisting}
+\conseil{Si le laboratoire impose une passerelle, utiliser celle que l'établissement a autorisée. L'alias tgcc est ici un choix local. Vérifier le nom du serveur dans le courrier d'accueil.}{H. Erbin, p. 13. Documentation TGCC, Interactive access.}
+\end{frame}
+
+
+% 14
+\section{Exécution des calculs quantiques}
+\plancourant{3. Exécution des calculs}
+
+% 15
+\begin{frame}{Deux étapes de soumission, deux identifiants}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\foreach \x/\n/\c in {0/Programme/bleu,3.8/Ordonnanceur HPC/vert,7.8/Service quantique/violet}{
+\node[font=\small\bfseries,text=\c] at (\x,0) {\n};
+\draw[\c!55,dashed] (\x,-.32)--(\x,-4.55);}
+\draw[fleche] (0,-.8)--node[above,font=\scriptsize]{\texttt{ccc\_msub}} (3.8,-.8);
+\draw[fleche] (3.8,-1.5)--node[above,font=\scriptsize]{Identifiant HPC} (0,-1.5);
+\draw[fleche] (3.8,-2.4)--node[above,font=\scriptsize]{Envoi depuis le nœud} (7.8,-2.4);
+\draw[fleche] (7.8,-3.1)--node[above,font=\scriptsize]{Identifiant quantique} (3.8,-3.1);
+\draw[fleche] (0,-3.9)--node[above,fill=white,font=\scriptsize]{Consultation par identifiant quantique} (7.8,-3.9);
+\draw[fleche] (7.8,-4.55)--node[above,fill=white,font=\scriptsize]{Résultat disponible} (0,-4.55);
+\end{tikzpicture}
+\end{center}
+\small Le script sauvegarde l'identifiant quantique dès l'envoi. Le calcul classique peut alors se terminer pendant que le service traite la demande.
+\conseil{Montrer les deux durées de vie. Un script peut se terminer avec succès avant la fin du calcul quantique. Pour récupérer la mesure, il faut utiliser l'identifiant renvoyé par le service.}{H. Erbin, p. 15, 25--26 et 31--35. CEA, documentation TGCC, Using Qaptiva.}
+\end{frame}
+
+% 16
+\subsection{Scripts et sessions interactives}
+\plansous{3.1. Scripts et sessions}
+
+% 17
+\begin{frame}[fragile]{Premiers tests dans le conteneur}
+Depuis le terminal du TGCC, ouvrir le conteneur puis examiner les exemples installés.
+\begin{lstlisting}[language=bash]
+pcocc-rs run ccc-quantum
+ls /opt/tutorials
+python3 -c "import qat, pulser, perceval"
+\end{lstlisting}
+\medskip
+\begin{itemize}\setlength\itemsep{5pt}
+\item La dernière commande vérifie la présence des trois bibliothèques. Elle ne consomme aucun tir.
+\item Réserver le nœud de connexion aux tests brefs. Pour une simulation, demander un nœud de calcul.
+\item Quitter le conteneur avec \code{exit} avant de demander une allocation.
+\end{itemize}
+\conseil{Commencer par faire décrire la sortie attendue. Un import qui réussit ne produit généralement aucun texte. Si un module manque, noter son nom et la version de Python.}{H. Erbin, p. 17 et 19. CEA, Quantum software stack, Connection and environment.}
+\end{frame}
+
+% 18
+\begin{frame}[fragile]{Exécuter un script sur un nœud de calcul}
+\textbf{Session interactive sur une partition du projet}
+\begin{lstlisting}[language=bash]
+ccc_mprun -C ccc-quantum -p hybrid -c 2 -s
+\end{lstlisting}
+\medskip
+\textbf{Exécution directe} depuis le terminal du TGCC
+\begin{lstlisting}[language=bash]
+ccc_mprun -C ccc-quantum -p hybrid -c 2 \
+    python3 singulet.py
+\end{lstlisting}
+\begin{itemize}
+\item Ici, \code{-c 2} demande deux cœurs par tâche.
+\item Remplacer \code{hybrid} par la partition du projet et se placer dans le répertoire du script.
+\item La commande réserve le calcul classique. Le script Python choisit ensuite le simulateur ou le QPU.
+\end{itemize}
+\conseil{Présenter les deux commandes comme deux possibilités indépendantes. Fermer la session interactive avant de tester le second mode depuis le terminal d'origine.}{H. Erbin, p. 18 et 20. CEA, Quantum software stack, Connection and environment.}
+\end{frame}
+
+% 19
+\begin{frame}[fragile]{Quantum Max-Cut, une arête sur simulateur}
+\code{singulet.py} prépare le singulet avec myQLM sur CPU.
+\lstinputlisting[language=Python]{atelier/singulet.py}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\foreach \y/\q in {0/0,-.8/1}{
+\node[anchor=east] at (0,\y) {$q_{\q} \ \base{0}$};
+\draw[fil] (0,\y)--(4.65,\y);}
+\foreach \x/\y/\op in {.65/-.8/X,1.65/0/H,3.8/0/Z}{
+\node[draw=bleu,fill=white,minimum size=5.9mm] at (\x,\y) {$\op$};}
+\draw[fil] (2.7,0)--(2.7,-.8);
+\fill[bleu] (2.7,0) circle (.075);
+\draw[fil,fill=white] (2.7,-.8) circle (.19);
+\draw[fil] (2.51,-.8)--(2.89,-.8) (2.7,-.61)--(2.7,-.99);
+\node[anchor=west] at (4.80,-.4) {$\displaystyle\base{\psi^-}=\frac{\base{01}-\base{10}}{\sqrt{2}}$};
+\end{tikzpicture}
+\end{center}
+\conseil{Demander de retirer mentalement la dernière porte Z. La phase relative change, mais les probabilités en base Z restent égales à 1/2 pour 01 et 10. Ce circuit numérique sert de référence idéale. Ruby utilise des impulsions analogiques.}{Circuit pédagogique myQLM dans singulet.py. Projet Quantum Max-Cut, projecteur sur le singulet pour une arête de poids unité.}
+\end{frame}
+
+% 20
+\begin{frame}{Deux états, un même histogramme en base $Z$}
+Sur une arête de poids 1, Quantum Max-Cut maximise le poids du singulet. Si $C_b=\langle \sigma_b\otimes\sigma_b\rangle$, le score vaut
+\[
+Q=\frac{1-C_X-C_Y-C_Z}{4}.
+\]
+\begin{center}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+État idéal & $C_X$ & $C_Y$ & $C_Z$ & $Q$\\
+\midrule
+Singulet $(\base{01}-\base{10})/\sqrt{2}$ & $-1$ & $-1$ & $-1$ & \alert{1}\\
+Triplet $(\base{01}+\base{10})/\sqrt{2}$ & $+1$ & $+1$ & $-1$ & \alert{0}\\
+\bottomrule
+\end{tabular}
+\end{center}
+En base $Z$, chaque état donne \code{01} ou \code{10} avec une probabilité de $1/2$ pour chaque motif.
+\par\medskip
+\alert{Les mesures en $X$ et en $Y$ révèlent le signe relatif entre les deux composantes.}
+\conseil{Faire calculer les deux scores, puis celui de l'état produit 01. Ses corrélations en X et Y sont nulles, donc son score vaut 1/2. Le projecteur sur le singulet fixe la normalisation du problème.}{Projet quantum-maxcut-pasqal-ising, module qmc\_hamiltonian.py. Rapport Quantum Max-Cut, définition de l'observable sur une arête.}
+\end{frame}
+
+% 21
+\begin{frame}[fragile]{Ouvrir un carnet Jupyter au TGCC}
+\begin{enumerate}\setlength\itemsep{5pt}
+\item Réserver un bureau graphique depuis le terminal du TGCC.
+\begin{lstlisting}[language=bash]
+ccc_visu virtual -p hybrid
+\end{lstlisting}
+\item Ouvrir le lien que le centre indique après l'allocation.
+\item Dans un terminal du bureau distant, lancer le conteneur et ouvrir le carnet de l'atelier.
+\begin{lstlisting}[language=bash]
+pcocc-rs run ccc-quantum
+cd "$HOME/atelier"
+jupyter notebook Exercices.ipynb
+\end{lstlisting}
+\item Sauvegarder le travail et fermer la session graphique.
+\end{enumerate}
+\conseil{Déposer le dossier atelier dans le répertoire personnel avant la séance. Si le carnet est ailleurs, adapter la commande cd. Pour une séance locale, ouvrir le même carnet dans Jupyter sur son ordinateur.}{H. Erbin, p. 21--22. CEA, Quantum software stack, Graphical Environment. Fichier Exercices.ipynb.}
+\end{frame}
+
+% 22
+\begin{frame}{Lucy, une partition équilibrée à quatre sommets}
+Sur le chemin $P_4$, on répartit quatre sommets en deux groupes de taille 2. On veut couper le moins d'arêtes possible.
+\[
+C(x)=\sum_{i=0}^{2}|x_i-x_{i+1}|,\qquad x_i\in\{0,1\},\quad \sum_i x_i=2.
+\]
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\node[font=\scriptsize\bfseries] at (0,.67) {Motifs complémentaires};
+\node[font=\scriptsize\bfseries] at (4.3,.67) {Sommets du chemin};
+\node[font=\scriptsize\bfseries] at (7.53,.67) {Coût};
+\foreach \y/\pat/\opp/\cost/\ua/\ub/\uc/\ud in {0/1100/0011/1/1/1/0/0,-.92/1001/0110/2/1/0/0/1,-1.84/1010/0101/3/1/0/1/0}{
+  \node at (0,\y) {\texttt{\pat}\quad ou\quad\texttt{\opp}};
+  \foreach \x/\v in {2.35/\ua,3.65/\ub,4.95/\uc,6.25/\ud}{
+    \ifnum\v=1\relax
+    \node[circle,fill=bleu,draw=bleu,text=white,inner sep=0pt,minimum size=5.4mm] at (\x,\y) {1};
+    \else
+    \node[circle,fill=white,draw=bleu,thick,text=bleu,inner sep=0pt,minimum size=5.4mm] at (\x,\y) {0};
+    \fi}
+  \foreach \x/\m/\n in {2.35/\ua/\ub,3.65/\ub/\uc,4.95/\uc/\ud}{
+    \ifnum\m=\n\relax\draw[gris,thick] (\x+.27,\y)--(\x+1.03,\y);
+    \else\draw[orange,very thick,dashed] (\x+.27,\y)--(\x+1.03,\y);\fi}
+  \node[text=orange,font=\bfseries] at (7.53,\y) {\cost};}
+\end{tikzpicture}
+\end{center}
+\small Un clic au détecteur $i$ donne $x_i=1$. Les pointillés orange marquent les arêtes coupées. \alert{Seuls \texttt{1100} et \texttt{0011} coupent une seule arête.}
+\conseil{Demander de compter les changements de bit dans 1001. La réponse est 2. Les motifs complémentaires décrivent la même coupe. Les deux motifs optimaux séparent les sommets 0 et 1 des sommets 2 et 3.}{Projet photonic-balanced-partitioning, modèle de partition équilibrée et chemin à quatre sommets. Le dessin montre le premier motif de chaque ligne.}
+\end{frame}
+
+% 23
+\subsection{Soumission et suivi des tâches}
+\plansous{3.2. Soumission et suivi}
+
+% 24
+\begin{frame}[fragile]{Deux exercices à partir des mesures du TGCC}
+Depuis le dossier \code{atelier}, Python 3 suffit pour refaire les deux analyses hors ligne.
+\par\bigskip
+\textbf{Ruby \enspace Comment traiter le troisième bit ?}
+\begin{lstlisting}[language=bash]
+python3 atelier.py ruby
+\end{lstlisting}
+Dans \code{ruby.csv}, additionner les effectifs pour les deux valeurs de l'auxiliaire. Calculer ensuite la parité de la paire logique.
+\par\bigskip
+\textbf{Lucy \enspace Quelle fraction des paires est optimale ?}
+\begin{lstlisting}[language=bash]
+python3 atelier.py lucy
+\end{lstlisting}
+Dans \code{paires\_par\_bloc.csv}, regrouper les paires par réglage. Calculer la fréquence des coupes optimales et le coût moyen parmi les événements à deux clics.
+\conseil{Faire ouvrir le carnet avant de lancer les commandes. Dans le tableau de Lucy, n01 compte les clics sur les détecteurs 0 et 1, donc le motif 1100. Dans le tableau de Ruby, conserver les zéros en tête des chaînes de bits.}{Exercices.ipynb et atelier.py. Les données proviennent du premier essai sur Ruby et des acquisitions multiplexées P40 sur Lucy.}
+\end{frame}
+
+% 25
+\begin{frame}[fragile]{Soumettre un script avec \texttt{ccc\_msub}}
+Le fichier \code{job.sh} simule la préparation du singulet sur CPU.
+\lstinputlisting[language=bash]{atelier/job.sh}
+\medskip
+\begin{itemize}
+\item Remplacer \code{genXXXX} et \code{hybrid} par les valeurs du projet.
+\item Depuis le dossier du script, lancer \code{ccc\_msub job.sh}.
+\item Consulter les fichiers de sortie et d'erreur associés au numéro de la tâche HPC.
+\end{itemize}
+\conseil{Le fichier de démonstration appelle un émulateur local au nœud de calcul. Montrer les directives de temps et de sortie. L'option T fixe ici une limite de 300 secondes.}{H. Erbin, p. 24--26. Script de simulation fourni dans le dossier atelier.}
+\end{frame}
+
+% 26
+\begin{frame}{Suivi asynchrone d'une tâche quantique}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[font=\scriptsize,anchor=east] at (0,0) {Nœud HPC};
+\node[font=\scriptsize,anchor=east] at (0,-1.08) {Service QPU};
+\filldraw[fill=bleu!12,draw=bleu] (0,-.3) rectangle (2.17,.3);
+\node[font=\scriptsize] at (1.085,0) {Envoi et ID};
+\filldraw[fill=vert!9,draw=vert] (2.17,-.30) rectangle (6.6,.30);
+\node[font=\scriptsize,text=vert] at (4.38,0) {Nœud libéré};
+\filldraw[fill=bleu!12,draw=bleu] (6.6,-.3) rectangle (8.35,.3);
+\node[font=\scriptsize] at (7.475,0) {Collecte};
+\filldraw[fill=violet!9,draw=violet] (1.45,-1.38) rectangle (6.05,-.78);
+\node[font=\scriptsize] at (3.75,-1.08) {Attente éventuelle et exécution};
+\draw[fleche] (1.45,-.3)--(1.45,-.78);
+\draw[fleche] (6.05,-1.08)-|(7.47,-.3);
+\draw[fleche] (0,-1.77)--(8.35,-1.77) node[above left,font=\scriptsize]{Temps};
+\end{tikzpicture}
+\end{center}
+\begin{enumerate}
+\item Dès le retour de \code{submit}, enregistrer \code{job\_id} et les paramètres dans un fichier persistant.
+\item Terminer le script d'envoi pour libérer les ressources HPC.
+\item Dans un second script, vérifier le statut puis récupérer les résultats quand ils sont disponibles.
+\end{enumerate}
+\conseil{Le schéma ne fixe pas de durée. Une attente bloquante avec join peut convenir à un exemple très court. Pour une campagne, éviter de retenir une allocation pendant la file d'attente.}{H. Erbin, p. 31--35 et 37. CEA, documentation TGCC, Qaptiva Access.}
+\end{frame}
+
+
+% 27
+\section{QLM40, Ruby et Lucy}
+\plancourant{4. QLM40, Ruby et Lucy}
+
+% 28
+\begin{frame}{Les outils de programmation et d'accès}
+\begin{itemize}\setlength\itemsep{7pt}
+\item \textbf{myQLM} permet de construire un programme Python, de le convertir en tâche et de lire le résultat.
+\item \textbf{Qaptiva} fournit notamment une machine d'émulation classique, appelée QLM40 dans ce séminaire.
+\item \textbf{Qaptiva Access} (\code{QLMaaS}) transmet une tâche au service distant choisi. Le conteneur du TGCC fournit déjà la configuration de connexion.
+\item Deux bibliothèques décrivent les expériences physiques.
+\begin{itemize}
+\item \textbf{Pulser} définit les positions et les impulsions sur Ruby.
+\item \textbf{Perceval} décrit les modes et les composants optiques sur Lucy.
+\end{itemize}
+\end{itemize}
+\conseil{Faire distinguer le logiciel qui décrit l'expérience, le service qui transmet la tâche et la machine qui l'exécute. Le terme QPU dans le nom d'une classe peut aussi désigner une interface d'émulation.}{H. Erbin, p. 28--30. Documentation publique du TGCC, One environment, different use cases.}
+\end{frame}
+
+% 29
+\newcommand{\piles}[1]{\renewcommand{\arraystretch}{1.05}\begin{tabular}[c]{@{}c@{}}#1\end{tabular}}
+\begin{frame}{Quelle machine choisir pour son expérience ?}
+\begin{center}
+\setlength{\tabcolsep}{3.8pt}
+\renewcommand{\arraystretch}{1.35}
+\small
+\begin{tabular}{@{}l|ccc@{}}
+\hline
+ & \textbf{QLM40} & \textbf{Ruby} & \textbf{Lucy}\\
+\hline
+\textbf{Support} & Calcul classique & Atomes neutres & Photons\\
+\textbf{Programme} & \piles{Circuit ou\\hamiltonien} & \piles{Positions et\\impulsions} & \piles{Circuit\\optique}\\[4pt]
+\textbf{Capacité} & \piles{Selon la méthode\\et la mémoire} & \piles{Environ\\100 atomes} & \piles{12 photons\\sur 24 modes}\\[3pt]
+\hline
+\textbf{Exemple} & Probabilités & Bits par site & Clics par mode\\
+\textbf{Interface} & \texttt{AnalogQPU} & \texttt{PasqalQPU} & \texttt{QuandelaQPU}\\
+\hline
+\end{tabular}
+\end{center}
+\medskip
+\small Une corrélation entre sites se mesure sur Ruby. Pour étudier l'interférence entre photons, choisir Lucy. Chaque mode spatial correspond à un chemin possible du photon.
+\credit{Capacités indicatives du TGCC en 2026. Vérifier la configuration de la cible.}
+\conseil{Pour QLM40, présenter AnalogQPU comme un exemple pour l'analogique et mentionner LinAlg pour les circuits. La taille maximale dépend de la mémoire, de la représentation et de la méthode.}{CEA, Quantum software stack, Ruby Hardware et Lucy Hardware. GENCI, plateforme HQI, 2026. H. Erbin, p. 29--30.}
+\end{frame}
+
+% 30
+\begin{frame}{Ruby et le blocage de Rydberg}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \x/\n/\lab in {0/1/Paire proche,5.6/2/Paire éloignée}{
+\node[font=\small\bfseries] at (\x,1.08) {\lab};
+\node[atome=bleu] (a\n) at (\x-.83*\n,0) {$r$};
+\node[atome=bleu] (b\n) at (\x+.83*\n,0) {$r$};
+\draw[<->,thick,gris] (a\n.east)--node[above,font=\scriptsize]{$\ifnum\n=2 2\fi R$} (b\n.west);}
+\node[font=\small] at (0,-.96) {$V(R)=C_6/R^6$};
+\node[font=\small] at (5.6,-.96) {$V(2R)=V(R)/64$};
+\end{tikzpicture}
+\end{center}
+\begin{itemize}\setlength\itemsep{5pt}
+\item Un laser couple l'état fondamental $\base{g}$ à un état de Rydberg $\base{r}$ du rubidium.
+\item L'interaction déplace l'énergie de l'état doublement excité $\base{rr}$. Si ce décalage dépasse largement la largeur d'excitation, le laser excite difficilement le second atome.
+\item Doubler la distance divise cette interaction par \alert{64}.
+\end{itemize}
+\conseil{Les deux lettres r indiquent l'état dont on calcule le déplacement énergétique. Elles ne représentent pas des excitations déjà observées. Relier cette loi à l'intérêt de tester des géométries éloignées.}{Pasqal, documentation Pulser, Register and Rydberg-Atom Interactions et Programming a neutral-atom QPU.}
+\end{frame}
+
+% 31
+\begin{frame}[fragile]{De la séquence Pulser à la soumission}
+Pour une séquence \code{seq} déjà validée, le choix de la cible détermine le nombre de tirs.
+\begin{lstlisting}[language=Python]
+from pulser_myqlm import IsingAQPU
+from qlmaas.qpus import AnalogQPU, PasqalQPU
+from pathlib import Path
+
+def envoyer(seq, ruby=False):
+    cible = PasqalQPU() if ruby else AnalogQPU()
+    n = 100 if ruby else 0
+    qpu = IsingAQPU.from_sequence(seq, qpu=cible)
+    job = IsingAQPU.convert_sequence_to_job(
+        seq, nbshots=n)
+    tache = qpu.submit(job)
+    fichier = Path(f"{tache.job_id}.id")
+    fichier.write_text(str(tache.job_id))
+    return tache.job_id
+\end{lstlisting}
+\small Par défaut, l'émulateur calcule les probabilités. Avec \code{ruby=True}, la fonction demande 100 tirs physiques.
+\conseil{Cet extrait suppose que la séquence respecte le registre et les contraintes de l'appareil, et que le répertoire courant est persistant. Le nombre de tirs est initialisé dans les deux branches. Ne pas exécuter collectivement une soumission physique.}{H. Erbin, p. 32--33. CEA, Quantum software stack, Using Qaptiva, Pulser. Le chemin d'import peut dépendre de la version de pulser-myqlm.}
+\end{frame}
+
+% 32
+\begin{frame}{Lucy et l'interférence à deux photons}
+Deux photons arrivent chacun par une entrée d'un coupleur équilibré. Quelle est la probabilité d'un clic à chaque sortie ?
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\foreach \y in {0,-1.03}{
+\draw[fil] (-.15,\y)--(1.45,\y);
+\fill[bleu] (.45,\y) circle (.107);
+\draw[fil] (2.43,\y)--(3.71,\y);}
+\draw[thick,bleu,fill=bleu!5] (1.45,.32) rectangle (2.43,-1.35);
+\draw[fil] (1.45,0)--(2.43,-1.03) (1.45,-1.03)--(2.43,0);
+\node[font=\scriptsize] at (1.94,.62) {50/50};
+\node[font=\scriptsize] at (3.99,0) {$D_0$};
+\node[font=\scriptsize] at (3.99,-1.03) {$D_1$};
+\node[font=\small,anchor=west] at (4.76,.28) {Photons distinguables};
+\node[font=\small,anchor=west,text=orange] at (4.76,-.22) {$P(1,1)=1/2$};
+\node[font=\small,anchor=west] at (4.76,-.9) {Photons indiscernables};
+\node[font=\small,anchor=west,text=bleu] at (4.76,-1.4) {$P(1,1)=0$};
+\end{tikzpicture}
+\end{center}
+\small Dans le cas idéal, deux photons indiscernables sortent ensemble par le même port. C'est l'effet \alert{Hong--Ou--Mandel} (HOM).
+\medskip
+
+Avec un détecteur à seuil, un clic indique qu'au moins un photon a déclenché ce détecteur. Il ne donne pas leur nombre.
+\conseil{Préciser que le calcul suppose un coupleur idéal sans pertes et une détection parfaite. Deux photons dans le même mode donnent un seul clic avec un détecteur à seuil. Les pertes peuvent produire le même motif.}{K. El Houdaigui, L. Facq et M. Petel, section 6 et annexe C.2. C. K. Hong, Z. Y. Ou et L. Mandel, Physical Review Letters 59, 2044 (1987).}
+\end{frame}
+
+% 33
+\begin{frame}[fragile]{Un circuit Perceval à quatre modes}
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\scriptsize]
+\foreach \i/\n in {0/1,1/1,2/0,3/0}{
+\node at (-.35,-.52*\i) {$\base{\n}$};
+\draw[fil] (0,-.52*\i)--(2.8,-.52*\i);
+\draw[fil] (4.2,-.52*\i)--(7.5,-.52*\i);
+\node at (7.85,-.52*\i) {$D_{\i}$};}
+\draw[fil] (2.8,0)--(4.2,0) (2.8,-1.56)--(4.2,-1.56)
+ (2.8,-.52)--(4.2,-1.04);
+\draw[fil,preaction={draw=white,line width=3pt}] (2.8,-1.04)--(4.2,-.52);
+\node[draw=bleu,fill=bleu!6,minimum width=1.85cm,minimum height=.89cm] at (1.35,-.26) {$4\arctan r$};
+\foreach \y in {-.26,-1.30}{\node[draw=vert,fill=green!4,minimum width=1.48cm,minimum height=.89cm] at (5.77,\y) {50/50};}
+\draw[decorate,decoration={brace,amplitude=3pt},bleu] (8.25,.18)--(8.25,-.70) node[midway,right=4pt]{A};
+\draw[decorate,decoration={brace,amplitude=3pt},orange] (8.25,-.85)--(8.25,-1.73) node[midway,right=4pt]{B};
+\end{tikzpicture}
+\end{center}
+\lstinputlisting[language=Python,lastline=11]{atelier/circuit_lucy.py}
+\small Le paramètre $r$ règle le mélange initial. Deux clics dans A ou deux dans B donnent une coupe optimale de $P_4$.
+\conseil{Lire les quatre fils de haut en bas. Le code construit le circuit logique après routage. La permutation échange les modes centraux. L'entrée matérielle et le circuit soumis dépendent ensuite du routage physique.}{K. El Houdaigui, L. Facq et M. Petel, annexe C.1, p. 20. Documentation Perceval 1.2, Circuit et composants unitaires.}
+\end{frame}
+
+% 34
+\begin{frame}[fragile]{Récupérer une tâche par son identifiant}
+\begin{lstlisting}[language=Python]
+from pathlib import Path
+from qat.qlmaas.connection import QLMaaSConnection
+
+def recuperer(fichier):
+    identifiant = Path(fichier).read_text().strip()
+    client = QLMaaSConnection()
+    statut = client.get_status(identifiant)
+    print(identifiant, statut)
+    if statut == "done":
+        resultat = client.get_result(identifiant)
+        resultat.dump(f"{identifiant}.res")
+        return resultat
+\end{lstlisting}
+\begin{itemize}
+\item Vérifier le libellé de fin dans la version du client installée.
+\item Si le calcul est en cours, conserver le même identifiant pour la prochaine consultation.
+\item En cas d'échec, lire le diagnostic avant toute nouvelle soumission.
+\end{itemize}
+\conseil{Extrait adapté à l'interface du cours de référence. Montrer le lien avec le fichier écrit lors de l'envoi. Certaines versions renvoient un statut typé. Examiner sa valeur avant de modifier le test.}{H. Erbin, p. 33--35. Extrait à adapter à la version de Qaptiva Access du projet.}
+\end{frame}
+
+% 35
+\begin{frame}{Quelles données conserver avec le résultat ?}
+\begin{itemize}\setlength\itemsep{7pt}
+\item \textbf{Pour chaque tâche}, archiver le programme exact, ses versions, l'identifiant, la date et les informations de calibration.
+\item \textbf{Sur Ruby}, noter l'ordre des sites, les distances, les impulsions et la base de mesure. Conserver les effectifs de tous les motifs.
+\item \textbf{Sur Lucy}, noter les entrées physiques, le routage des modes, les réglages optiques et les critères de sélection des clics.
+\end{itemize}
+\medskip
+\small
+\alert{Exemple de la campagne Lucy.} Nous avons utilisé myQLM 1.14.1, Perceval Interop 1.2.5 et Perceval 1.2.3. Relever les versions de chaque nouvel essai avec \code{python3 -m pip list}.
+\conseil{Faire expliquer comment retrouver le premier bit du registre si un export ne conserve que des entiers. Sur Lucy, demander quelle information manque pour connaître le nombre de tentatives de la source.}{H. Erbin, p. 35 et 37--38. Rapports des expériences Ruby, section 7, et Lucy, annexe C.2.}
+\end{frame}
+
+
+% 36
+\section{Expériences de la Maison du Quantique}
+\plancourant{5. Expériences sur Ruby et Lucy}
+
+% 37
+\begin{frame}{Ruby, deux atomes logiques et un auxiliaire}
+Sur Ruby, les impulsions pilotent un système d'Ising. Pour maximiser le score d'une arête de Quantum Max-Cut, l'état cible de la paire $(q_0,q_1)$ est le singulet
+\[
+\base{\psi^-}=\frac{\base{01}-\base{10}}{\sqrt{2}}.
+\]
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm]
+\node[atome=orange] (a) at (0,1.56) {$a_2$};
+\node[atome=bleu] (q0) at (2.70,0) {$q_0$};
+\node[atome=bleu] (q1) at (4.50,0) {$q_1$};
+\draw[orange,thick,dashed] (a)--node[below,sloped,inner sep=2pt,font=\scriptsize]{$8{,}66\micron$} (q0);
+\draw[orange,thick,dashed] (a)--node[above,sloped,inner sep=2pt,font=\scriptsize]{$13{,}23\micron$} (q1);
+\draw[bleu,very thick] (q0)--node[below,font=\scriptsize,inner sep=2pt]{$5\micron$} (q1);
+\node[align=left,anchor=west,font=\small] at (5.45,.75) {12 impulsions globales\\de 140 ns chacune\\[4pt]Délai de 128 ns\\puis mesure en $Z$};
+\end{tikzpicture}
+\end{center}
+\small L'auxiliaire interagit plus fortement avec $q_0$ qu'avec $q_1$. Cette géométrie permet de briser la symétrie d'échange de la paire lorsque l'auxiliaire est excité.
+\credit{Essai du 30 novembre 2026 sur Ruby. Registre dans l'ordre $q_0,q_1,a_2$.}
+\conseil{Expliquer que l'auxiliaire permet de modifier la dynamique de la paire avec une commande globale. Il ne fait pas partie de l'arête logique. Les distances du schéma sont proportionnelles aux distances des centres des pièges.}{Rapport Ruby, \emph{Symmetry-Breaking Analog Control for Quantum Max-Cut on Neutral-Atom Processors}, 15 décembre 2026, section 7.1, p. 14.}
+\end{frame}
+
+% 38
+\begin{frame}{Ruby, les 100 tirs du premier essai}
+\begin{center}
+\begin{tikzpicture}[x=1.13cm,y=.057cm,font=\scriptsize]
+\node[anchor=west,font=\small] at (-.45,59) {Nombre de tirs par motif $q_0 q_1 a_2$};
+\foreach \y in {0,10,...,50}{
+\draw[black!14] (-.45,\y)--(7.5,\y);
+\node[anchor=east,text=gris] at (-.48,\y) {\y};}
+\foreach \x/\motif/\n in {0/000/47,1/001/14,2/010/12,3/011/3,4/100/8,5/101/3,6/110/11,7/111/2}{
+\fill[bleu!83] (\x-.285,0) rectangle (\x+.285,\n);
+\node[above,inner sep=2pt] at (\x,\n) {\n};
+\node[below,font=\footnotesize\ttfamily] at (\x,-.4) {\motif};}
+\draw[gris] (-.45,0)--(7.5,0);
+\end{tikzpicture}
+\end{center}
+\small
+Le motif \code{000} apparaît dans \alert{47\,\%} des tirs. La simulation nominale avec modulation en prévoyait \alert{1,91\,\%}.
+\smallskip
+
+Un 1 indique un atome absent sur l'image. Il peut s'agir d'une excitation de Rydberg, d'une perte ou d'une erreur de détection.
+\medskip
+
+\alert{Exercice.} Sur combien de tirs $q_0$ et $q_1$ diffèrent-ils, quelle que soit la valeur de $a_2$ ?
+\credit{Ruby, 30 novembre 2026, 100 tirs en base $Z$. Rapport de campagne, fig. 5.}
+\conseil{Laisser trente secondes pour sélectionner les barres 010, 011, 100 et 101. La simulation nominale modulée prévoyait 1,91\,\% de 000 contre 47\,\% observés, et 37,60\,\% de 101 contre 3\,\% observés. L'écart ne suffit pas à en déterminer la cause.}{Mesure SJob105091, histogramme reconstitué à partir des fréquences myQLM. Rapport Ruby, section 7.1, figure 5, p. 15.}
+\end{frame}
+
+% 39
+\begin{frame}{Ruby, de la parité à la corrélation}
+En additionnant les effectifs pour $a_2=0$ et $a_2=1$, on conserve les 100 tirs.
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Paire $q_0 q_1$ & \texttt{00} & \texttt{01} & \texttt{10} & \texttt{11}\\
+\midrule
+Effectif & $47+14$ & $12+3$ & $8+3$ & $11+2$\\
+Total & 61 & 15 & 11 & 13\\
+\bottomrule
+\end{tabular}
+\end{center}
+Les deux bits diffèrent dans $15+11=\alert{26}$ tirs. Ils coïncident dans les 74 autres. La corrélation brute $C_Z$ vaut
+\[
+\widehat{\langle Z_0Z_1\rangle}_{\mathrm{brut}}
+=\frac{74-26}{100}=\alert{0{,}48}.
+\]
+\small \alert{Peut-on en déduire le score de l'arête ?} Il manque $C_X$ et $C_Y$ dans $Q=(1-C_X-C_Y-C_Z)/4$. Il faut aussi valider la lecture dans chaque base.
+\conseil{Un singulet et le triplet de projection nulle donnent tous deux des bits opposés en Z idéal. Leur phase relative les distingue. Sur une arête, le poids du singulet vaut $(1-\langle XX\rangle-\langle YY\rangle-\langle ZZ\rangle)/4$ pour des observables correctement mesurées.}{Calcul à partir des huit effectifs du 30 novembre. Rapport Ruby, section 7, figures 5--6. Le script atelier.py reproduit la valeur brute.}
+\end{frame}
+
+% 40
+\begin{frame}{Ruby, la lecture peut créer des corrélations}
+Le 10 décembre, nous avons testé la rotation d'analyse en $Y$ sur l'état initial nominal $\base{000}$. Pour des bits $z_i$, on pose $s_i=(-1)^{z_i}$ et on calcule
+\[
+c_Y=\langle s_0s_1\rangle-\langle s_0\rangle\langle s_1\rangle.
+\]
+\begin{center}
+\renewcommand{\arraystretch}{1.18}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Géométrie & Distance $q_0,q_1$ & $c_Y$ mesuré\\
+\midrule
+A, auxiliaire asymétrique & $5\micron$ & $-0{,}525$\\
+B, auxiliaire équidistant & $5\micron$ & $-0{,}551$\\
+Atomes espacés & $20\micron$ & $+0{,}067$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\small
+Ce contraste est compatible avec un blocage pendant la lecture. En l'absence du contrôle final par impulsion $\pi$, la dérive reste inconnue. \alert{Ces mesures seules ne certifient pas l'intrication.}
+\credit{Campagne du 10 décembre 2026. 150 tirs par géométrie en $Y$.}
+\conseil{Le test porte sur une entrée de contrôle et une autre séquence que celle du 30 novembre. Il ne permet pas d'attribuer l'écart de novembre à une cause unique. Les deux géométries proches donnent un contraste similaire. Au total, 1\,200 tirs sont revenus sur 1\,300 prévus, toutes bases confondues.}{Rapport Ruby, section 7.2.1, équation (26) et figure 6. Le contraste entre A et les atomes espacés vaut $-0{,}592$.}
+\end{frame}
+
+% 41
+\begin{frame}{Lucy, trois circuits dans douze modes}
+Nous avons programmé trois blocs optiques distincts, avec deux photons prévus par bloc, via \code{QuandelaQPU} sur la cible \code{qpu:bellatrix}.
+\begin{center}
+\begin{tikzpicture}[x=1cm,y=1cm,font=\footnotesize]
+\node[font=\scriptsize\bfseries] at (0,0) {Entrées};
+\node[font=\scriptsize\bfseries] at (3.15,0) {Circuit à quatre modes};
+\node[font=\scriptsize\bfseries] at (6.8,0) {Détecteurs};
+\foreach \y/\i/\a/\b/\start/\lastdet/\c in {-.7/0/0/2/0/3/bleu,-1.62/1/5/7/4/7/vert,-2.54/2/8/10/8/11/violet}{
+\node at (0,\y) {$(\a,\b)$};
+\foreach \h in {-.10,.10}{\draw[color=\c,thick] (.6,\y+\h)--(1.78,\y+\h);}
+\node[etape=\c,minimum height=.69cm,minimum width=2.8cm] at (3.15,\y) {Bloc \i};
+\foreach \h in {-.21,-.07,.07,.21}{\draw[color=\c,thick] (4.56,\y+\h)--(5.78,\y+\h);}
+\node at (6.82,\y) {$D_{\start}$ à $D_{\lastdet}$};}
+\end{tikzpicture}
+\end{center}
+\small Les neuf acquisitions de 5\,000 motifs non vides ont donné \alert{45\,000 enregistrements}. Une référence HOM accompagne les circuits à étudier pour suivre les conditions de mesure.
+\credit{K. El Houdaigui, L. Facq et M. Petel, expérience Lucy, fig. 7.}
+\conseil{Le premier envoi contient trois références HOM. Chaque acquisition suivante associe une référence et des circuits cibles. Les blocs sont optiquement disjoints, mais le filtre global sur les événements non vides peut rendre les enregistrements statistiquement dépendants.}{K. El Houdaigui, L. Facq et M. Petel, section 6.2--6.3, annexe C.2 et figure 7, p. 22.}
+\end{frame}
+
+% 42
+\begin{frame}{Lucy, des clics au coût de la coupe}
+Dans chaque bloc, on retient les motifs à \alert{exactement deux clics}, même si un autre bloc a aussi enregistré des clics. Chaque motif donne une partition équilibrée de $P_4$.
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+&\multicolumn{2}{c}{\color{bleu}Coupe optimale}&\multicolumn{4}{c}{Autres coupes}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-7}
+Motif & \texttt{1100} & \texttt{0011} & \texttt{1010} & \texttt{1001} & \texttt{0110} & \texttt{0101}\\
+Coût $C$ & \alert{1} & \alert{1} & 3 & 2 & 2 & 3\\
+\midrule
+$r=1/5$ & 36 & 42 & 51 & 39 & 44 & 41\\
+$r=1/3$ & 15 & 9 & 3 & 2 & 0 & 2\\
+\bottomrule
+\end{tabular}
+\end{center}
+\alert{Exercice.} Pour chaque réglage $r$, quelle fraction des paires donne une coupe optimale ? Quel est le coût moyen ?
+\[
+\widehat q_r=\frac{N_{1100}+N_{0011}}{\sum_x N_x},\qquad \overline C_r=\frac{\sum_x C(x)N_x}{\sum_x N_x}.
+\]
+\credit{K. El Houdaigui, L. Facq et M. Petel, expérience Lucy, fig. 6.}
+\conseil{Répartir le public en deux groupes, un par réglage. Demander de classer les six motifs par coût. Pour le premier groupe, les effectifs par coût croissant valent 78, 83 et 92. Pour le second, ils valent 24, 2 et 5.}{Mesures Lucy, section 6.3, figure 6 et tableau 5. L'atelier additionne les paires par bloc puis vérifie les totaux avec lucy.csv.}
+\end{frame}
+
+% 43
+\begin{frame}{Lucy, fréquence des coupes optimales}
+\begin{center}
+\begin{tikzpicture}[x=.072cm,y=1cm,font=\scriptsize]
+\foreach \p in {0,20,40,60,80,100}{
+\draw[black!14] (\p,.32)--(\p,-2.18);
+\node[below,text=gris] at (\p,-2.18){\p\,\%};}
+\foreach \y/\r/\n/\val/\l/\u/\pred/\dist/\labelp in {0/5/78/30.8/25.2/36.9/31.2/14.5/{30{,}8},-1.42/3/24/77.4/58.9/90.4/76.6/29.9/{77{,}4}}{
+\node[anchor=east,font=\small] at (-6,\y-.27) {$r=1/\r$};
+\draw[bleu,thick] (\l,\y)--(\u,\y) (\l,\y-.09)--(\l,\y+.09) (\u,\y-.09)--(\u,\y+.09);
+\fill[bleu] (\val,\y) circle [radius=2.5pt];
+\node[above=1.5pt,text=bleu] at (\val,\y) {$\labelp\,\%$};
+\fill[vert] (\pred,\y-.38) ++(-2.3pt,-2.3pt) rectangle ++(4.6pt,4.6pt);
+\draw[orange,very thick] (\dist,\y-.38) ++(-2.3pt,-2.3pt)--++(4.6pt,4.6pt) (\dist,\y-.38) ++(-2.3pt,2.3pt)--++(4.6pt,-4.6pt);}
+\end{tikzpicture}
+\par
+{\scriptsize\textcolor{bleu}{$\bullet$ Mesure et intervalle à 95\,\%}\quad
+\textcolor{vert}{$\blacksquare$ Modèle HOM}\quad
+\textcolor{orange}{$\boldsymbol{\times}$ Photons distinguables}}
+\end{center}
+\small
+\begin{itemize}
+\item À $r=1/5$, on compte $78/253$ coupes optimales. Le coût moyen vaut $520/253\simeq 2{,}055$.
+\item À $r=1/3$, on en compte $24/31$. Le coût moyen tombe à $43/31\simeq 1{,}387$. Avec 31 paires, l'intervalle est plus large.
+\end{itemize}
+\smallskip
+\alert{Ces fréquences portent sur les paires détectées. Le nombre de tentatives d'émission reste inconnu.}
+\conseil{Comparer les intervalles exacts à 95\,\%, de 25,2 à 36,9\,\% puis de 58,9 à 90,4\,\%. Le modèle étalonné sur HOM prédit 31,2 et 76,6\,\%, contre 14,5 et 29,9\,\% pour des photons distinguables. On ne peut pas conclure à un avantage par tentative.}{K. El Houdaigui, L. Facq et M. Petel, section 6.3, figure 5 et tableau 5. Coûts calculés à partir des effectifs de la figure 6.}
+\end{frame}
+
+% 44
+\section{Conclusion}
+\plancourant{6. Conclusion}
+
+% 45
+\begin{frame}{Avant de lancer une série de mesures}
+\begin{enumerate}\setlength\itemsep{7pt}
+\item \textbf{Définir l'observable.} Quels bits ou quels clics entrent dans le calcul ? Que faut-il compter au dénominateur ?
+\item \textbf{Simuler un cas simple.} Retrouve-t-on la distribution prévue pour une entrée dont on connaît le résultat ?
+\item \textbf{Prévoir un contrôle physique.} Sur Ruby, tester la lecture sur une entrée connue. Sur Lucy, prévoir une référence HOM.
+\item \textbf{Lancer un essai court.} Retrouver la tâche et vérifier les effectifs avant d'engager le reste du budget.
+\item \textbf{Conserver les mesures brutes.} Refaire le calcul à partir des données archivées et chiffrer son incertitude.
+\end{enumerate}
+\conseil{Proposer au public d'appliquer ces questions à son prochain projet. Demander quel contrôle permettrait de séparer une erreur de programmation d'un effet lié au matériel.}{Synthèse des deux campagnes de la Maison du Quantique et du parcours pratique du TGCC.}
+\end{frame}
+
+% 46
+\begin{frame}{Ressources et codes des deux projets}
+\small
+\begin{itemize}\setlength\itemsep{7pt}
+\item \textbf{Ruby}\quad \lien{https://github.com/karimelhoudaigui/quantum-maxcut-pasqal-ising}{\code{quantum-maxcut-pasqal-ising}}\\
+\emph{Symmetry-Breaking Analog Control for Quantum Max-Cut on Neutral-Atom Processors}, section 7, figures 5 et 6, tableau 4.
+\item \textbf{Lucy}\quad \lien{https://github.com/karimelhoudaigui/photonic-balanced-partitioning}{\code{photonic-balanced-partitioning}}\\
+K. El Houdaigui, L. Facq et M. Petel, \emph{When do photon collisions certify independent-particle statistics?}, section 6 et annexe C.2.
+\item \textbf{Accès et documentation}\\
+\lien{https://www.edari.fr/}{eDARI} \quad
+\lien{https://www-hpc.cea.fr/tgcc-public/en/html/toc/fulldoc/QuantumSoftwareStack.html}{Pile logicielle du TGCC} \quad
+\lien{https://pulser.readthedocs.io/en/stable/programming.html}{Pulser} \quad
+\lien{https://perceval.quandela.net/docs/v1.2/}{Perceval}
+\item \textbf{Support d'origine}\\
+Harold Erbin, \emph{Introduction to TGCC quantum stack}, IPhT, CEA Saclay, 2024--2026. Ce séminaire reprend le plan et les exemples d'accès au TGCC de son cours.
+\end{itemize}
+\medskip
+\alert{Dans le dossier \texttt{atelier}, lancer \texttt{python3 atelier.py}.}
+\conseil{Demander un exemple de contrôle pour un nouveau problème. Les deux liens GitHub peuvent nécessiter des droits de lecture. Les exercices utilisent uniquement les fichiers du dossier atelier.}{Références détaillées, provenance des données et crédits photographiques dans le fichier README.md.}
+\end{frame}
+
+\end{document}

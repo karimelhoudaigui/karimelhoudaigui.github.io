@@ -1,0 +1,1292 @@
+% ============================================================
+%  Rapport technique — Validation du pipeline de simulation
+%  quantique moléculaire sur H₂ et LiH
+%  Maison du Quantique — Nouvelle-Aquitaine
+% ============================================================
+\documentclass[11pt, a4paper]{article}
+
+% --- Encodage et langue ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+
+% --- Mise en page ---
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.8cm, right=2.8cm]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- Typographie ---
+\usepackage{lmodern}
+
+
+% --- Mathématiques ---
+\usepackage{amsmath, amssymb, amsthm}
+\newcommand{\ket}[1]{\left|#1\right\rangle}
+
+
+
+% --- Figures et tableaux ---
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{longtable}
+
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{font=small, labelfont=bf}
+\usepackage{array}
+\usepackage{multirow}
+
+% --- Mise en forme des encadrés ---
+\usepackage{tcolorbox}
+\tcbuselibrary{skins, breakable}
+
+% Style "encadré pédagogique" — fond bleu clair
+\newtcolorbox{pedagogique}[1][]{
+  enhanced, breakable,
+  colback=blue!5!white, colframe=blue!40!black,
+  fonttitle=\bfseries, title={#1},
+  left=6pt, right=6pt, top=4pt, bottom=4pt
+}
+
+% Style "attention / note"
+\newtcolorbox{attention}[1][Note importante]{
+  enhanced, breakable,
+  colback=yellow!10!white, colframe=orange!70!black,
+  fonttitle=\bfseries, title={#1},
+  left=6pt, right=6pt, top=4pt, bottom=4pt
+}
+
+% Style "résultat validé"
+\newtcolorbox{resultat}[1][Résultat clé]{
+  enhanced, breakable,
+  colback=green!5!white, colframe=green!50!black,
+  fonttitle=\bfseries, title={#1},
+  left=6pt, right=6pt, top=4pt, bottom=4pt
+}
+
+% --- Code ---
+\usepackage{listings}
+\usepackage{xcolor}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{gray!8},
+  frame=single,
+  rulecolor=\color{gray!40},
+  breaklines=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue!70},
+  commentstyle=\color{green!50!black},
+  stringstyle=\color{orange!80!black},
+}
+
+% --- Liens ---
+\usepackage[colorlinks=true, linkcolor=blue!60!black,
+            citecolor=blue!60!black, urlcolor=blue!60!black]{hyperref}
+
+% --- En-tête / pied de page ---
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Maison du Quantique --- Nouvelle-Aquitaine}
+\rhead{\small Validation pipeline H\textsubscript{2} / LiH}
+\cfoot{\thepage}
+
+% --- Couleurs ---
+\definecolor{mqna}{RGB}{0, 80, 160}
+
+% ============================================================
+\setlength{\headheight}{14pt}
+\setlength{\emergencystretch}{0.18\linewidth}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{1cm}
+{\Large Maison du Quantique --- Nouvelle-Aquitaine}\par
+\vspace{1cm}\hrule\vspace{1cm}
+{\Huge\bfseries De la molécule aux qubits}\par
+\vspace{0.6cm}
+{\LARGE Rapport scientifique et guide pédagogique du projet quantum-ald-simulation}\par
+\vspace{0.8cm}
+{\large Chimie électronique, espaces actifs, Jordan--Wigner, VQE et architecture Q-CHEM Lab}\par
+\vspace{1cm}
+{\large EL HOUDAIGUI Karim --- Ingénieur de recherche}\par
+\vspace{0.5cm}{\large 22 octobre 2026}\par
+\vfill
+\begin{attention}[Périmètre et niveau de preuve]
+Ce rapport explique le code et les artefacts du dépôt. Il distingue les résultats archivés, les capacités implémentées et les annonces documentaires restant à reproduire. Il ne rapporte aucune exécution sur processeur quantique réel et aucune simulation validée de surface ALD industrielle.
+\end{attention}
+\small Révision examinée : \nolinkurl{b9aac29723e723baf5f92b0c4a4b236ca8d69362}.\\
+\url{https://github.com/karimelhoudaigui/quantum-ald-simulation}
+\end{titlepage}
+\tableofcontents\clearpage
+\begin{abstract}
+Le projet construit une chaîne de simulation électronique : une géométrie et une base atomique définissent un Hamiltonien, Hartree--Fock fournit des orbitales de référence, un espace actif réduit le problème, Jordan--Wigner le traduit en opérateurs de qubits et une famille de circuits paramétrés permet une optimisation variationnelle. Les références classiques FCI et CASCI servent à identifier séparément les erreurs de modèle et de solveur.
+
+Les fichiers numériques examinés établissent un accord à la précision flottante entre Hamiltonien local et FCI pour H$_2$/STO-3G à $0.74$~\AA, ainsi qu'un accord entre le modèle actif local et PySCF CASCI(2,2) pour LiH à $1.64$~\AA. Ce dernier modèle ne récupère qu'environ $1.3453\,\%$ de la corrélation FCI. Une excellente résolution d'un petit espace actif ne garantit donc pas une bonne énergie de l'espace complet.
+
+Le code comprend aussi un VQE générique UCCSD, des mesures de Pauli à nombre fini de tirs, des modèles de bruit synthétiques et un moteur de calcul dans le navigateur. Toutefois, certains scripts et résultats décrits dans le README sont absents de la révision examinée. Le JSON Qiskit H$_2$ archivé correspond à un ancien ansatz, alors que le script courant utilise H2Pair. Les résultats ne sont pas interchangeables. Le moteur navigateur utilise CASCI dans son arrêt VQE : il constitue un démonstrateur assisté par référence, et non un benchmark autonome sans oracle classique.
+\end{abstract}
+\clearpage
+\section*{Comment lire ce rapport}
+\addcontentsline{toc}{section}{Comment lire ce rapport}
+Chaque notion doit répondre à trois questions : quel objet physique représente-t-elle, comment le calcule-t-on, et comment vérifie-t-on que le programme le manipule correctement ? Les premières sections donnent les fondements. Les suivantes relient les équations aux fonctions, aux fichiers et aux résultats.
+\begin{description}
+\item[Première lecture.] Suivre les encadrés et les exemples H$_2$, puis la décomposition des erreurs de LiH.
+\item[Lecture scientifique.] Examiner les conventions des intégrales, le secteur électronique, le décalage de cœur et les limites des validations.
+\item[Lecture développeur.] Suivre les contrats de données, le parcours de code et la procédure de reproduction.
+\end{description}
+\begin{pedagogique}[Le fil conducteur]
+On cherche la meilleure énergie d'un système dont on a d'abord fixé les règles : noyaux, géométrie, nombre d'électrons, base et approximations. Modifier une de ces règles change le problème. Vérifier un solveur exige donc de comparer exactement le même Hamiltonien et le même secteur physique.
+\end{pedagogique}
+\section{Objet scientifique, sources et conventions}
+\label{sec:intro}
+\subsection{Ce que calcule le projet}
+À géométrie nucléaire fixée, le calcul recherche une énergie électronique fondamentale. Une courbe obtenue en répétant ce calcul à plusieurs distances est une coupe de surface d'énergie potentielle. Une géométrie fixe ne fournit ni une trajectoire chimique, ni une température, ni une barrière de réaction à elle seule. L'ALD est l'application cible : adsorption et réactions de précurseurs sur une surface. Les molécules H$_2$, LiH, H$_2$O et le fragment Al--O--H servent ici de tests ou de modèles intermédiaires.
+\subsection{Hiérarchie des sources examinées}
+Le code a été lu dans \path{src/quantum_ald/} et \path{qchem-lab/src/}. Les nombres archivés proviennent des JSON et CSV suivis dans \path{results/}. Les annonces du README sont signalées comme telles lorsqu'aucun artefact correspondant n'est disponible. Ce rapport est une analyse de ces sources, et non une campagne de reproduction de tous les calculs scientifiques.
+\begin{attention}[Code présent et résultat reproduit sont deux affirmations différentes]
+Une fonction peut être implémentée sans disposer d'un résultat archivé. Un résultat archivé peut provenir d'une ancienne version. Un test peut être présent sans avoir été exécuté dans l'environnement d'analyse. Le rapport conserve ces distinctions au lieu de les résumer par un unique mot « validé ».
+\end{attention}
+\subsection{Notations communes}
+On note $K$ le nombre d'orbitales spatiales, $M=2K$ le nombre de spin-orbitales, $N$ le nombre d'électrons et $N_\mathrm{nuc}$ le nombre de noyaux. Les indices spatiaux sont $p,q,r,s$ ; les indices de spin-orbitales sont $P,Q,R,S$. Les indices commencent à zéro dans le code. Le spin PySCF correspond à $N_\alpha-N_\beta=2M_S$ ; pour les états de plus haut poids usuels il vaut $2S$. Fixer $M_S$ ne sélectionne pas automatiquement une valeur propre de $S^2$.
+\begin{equation}
+1~\mathrm{Ha}\simeq27.2114~\mathrm{eV}\simeq627.509~\mathrm{kcal/mol},\qquad
+1~\mathrm{bohr}\simeq0.529177~\text{\AA}.
+\end{equation}
+Le seuil usuel de précision chimique $1.6\times10^{-3}$~Ha est un repère d'erreur, surtout utile pour des différences d'énergie. Il ne remplace pas une étude de convergence en base et en espace actif.
+\section{Fondements physiques et chimiques}
+\label{sec:physique}
+
+Cette section est con\c{c}ue pour \^etre accessible \`a tout lecteur~:
+elle explique, de mani\`ere progressive, les concepts physiques sur lesquels
+repose le pipeline.
+
+% ------------------------------------------------------------
+\subsection{Pourquoi calculer l'\'energie d'une mol\'ecule~?}
+
+\begin{pedagogique}[Analogie simple]
+Imaginez une bille dans un paysage vallonné.
+La bille roule naturellement vers le point le plus bas de la vall\'ee~:
+c'est son \'etat stable, son \'etat d'\'energie minimale.
+Une mol\'ecule se comporte de la m\^eme fa\c{c}on~: ses atomes s'arrangent
+de mani\`ere \`a minimiser l'\'energie totale du syst\`eme.
+La distance entre atomes \`a l'\'equilibre correspond \`a ce minimum.
+
+Conna\^itre cette \'energie en fonction de la g\'eom\'etrie, c'est comprendre
+la structure et la r\'eactivit\'e de la mol\'ecule.
+\end{pedagogique}
+
+Pour une mol\'ecule \`a $N$ \'electrons et $N_\mathrm{nuc}$ noyaux, l'\'energie totale
+d\'epend de~:
+\begin{itemize}
+  \item l'\textbf{\'energie cin\'etique} des \'electrons (ils bougent),
+  \item l'\textbf{attraction} entre chaque \'electron et chaque noyau,
+  \item la \textbf{r\'epulsion} entre chaque paire d'\'electrons (charges
+    n\'egatives qui se repoussent),
+  \item la \textbf{r\'epulsion entre noyaux} (charges positives fixes dans
+    l'approximation de Born-Oppenheimer).
+\end{itemize}
+
+% ------------------------------------------------------------
+\subsection{L'approximation de Born-Oppenheimer}
+
+\begin{pedagogique}[Intuition physique]
+Un noyau atomique est typiquement 1800 \`a 200\,000 fois plus lourd qu'un
+\'electron.
+Imaginez un \'el\'ephant (le noyau) et un moucheron (l'\'electron)~:
+pendant que l'\'el\'ephant fait un pas, le moucheron a le temps de faire
+des milliers d'allers-retours.
+On peut donc consid\'erer les noyaux comme \emph{immobiles} \`a l'\'echelle
+de temps des \'electrons, et r\'esoudre le probl\`eme \'electronique pour
+chaque position fix\'ee des noyaux.
+\end{pedagogique}
+
+L'approximation de Born-Oppenheimer (BO) d\'ecouple ainsi le mouvement
+nucl\'eaire du mouvement \'electronique.
+Pour une g\'eom\'etrie nucl\'eaire donn\'ee~:
+\begin{equation}
+  E_\text{tot}(R) = E_\text{\'elec}(R) + E_\text{nuc}(R) \,,
+  \label{eq:bo}
+\end{equation}
+o\`u $R$ repr\'esente l'ensemble des positions nucl\'eaires,
+$E_\text{\'elec}(R)$ est l'\'energie \'electronique obtenue en r\'esolvant
+le probl\`eme quantique \'electronique, et
+$E_\text{nuc}(R) = \sum_{A<B} \frac{Z_A Z_B}{|R_A - R_B|}$
+est la r\'epulsion Coulombienne entre noyaux (termes purement classiques
+en unit\'es atomiques).
+
+Dans le pipeline, on voit explicitement cette d\'ecomposition~:
+\begin{lstlisting}[caption={Extrait de la sortie de validation H2}]
+FCI electronic:      -1.852388173570 Ha
+Nuclear repulsion:    0.715104339081 Ha
+FCI total:           -1.137283834489 Ha
+\end{lstlisting}
+On v\'erifie bien~:
+\[
+  -1.852\,388 + 0.715\,104 = -1.137\,284 \quad \checkmark
+\]
+
+% ------------------------------------------------------------
+\subsection{L'\'equation de Schr\"{o}dinger \'electronique}
+
+Apr\`es l'approximation BO, le probl\`eme \`a r\'esoudre est~:
+\begin{equation}
+  \hat{H}_\text{\'elec}\,|\Psi\rangle = E_\text{\'elec}\,|\Psi\rangle \,,
+  \label{eq:schrodinger}
+\end{equation}
+o\`u~:
+\begin{itemize}
+  \item $|\Psi\rangle$ est la \textbf{fonction d'onde \'electronique}~:
+    elle encode toute l'information sur l'\'etat des \'electrons.
+  \item $\hat{H}_\text{\'elec}$ est l'\textbf{Hamiltonien \'electronique}~:
+    l'op\'erateur math\'ematique qui repr\'esente l'\'energie totale du
+    syst\`eme \'electronique.
+  \item $E_\text{\'elec}$ est la \textbf{valeur propre d'\'energie}~:
+    ce qu'on cherche \`a calculer.
+\end{itemize}
+
+En unit\'es atomiques (Hartree), l'Hamiltonien \'electronique exact s'\'ecrit~:
+\begin{equation}
+  \hat{H}_\text{\'elec}
+  = -\frac{1}{2}\sum_{i=1}^{N}\nabla_i^2
+  - \sum_{i=1}^{N}\sum_{A=1}^{N_\mathrm{nuc}}\frac{Z_A}{r_{iA}}
+  + \sum_{i<j}^{N}\frac{1}{r_{ij}} \,,
+  \label{eq:helec}
+\end{equation}
+o\`u~:
+\begin{itemize}
+  \item $-\frac{1}{2}\nabla_i^2$~: \'energie cin\'etique de l'\'electron $i$.
+  \item $-\frac{Z_A}{r_{iA}}$~: attraction de l'\'electron $i$ vers le noyau
+    $A$ de charge $Z_A$, \`a distance $r_{iA}$.
+  \item $\frac{1}{r_{ij}}$~: r\'epulsion entre les \'electrons $i$ et $j$
+    s\'epar\'es de $r_{ij}$.
+\end{itemize}
+
+\begin{pedagogique}[Ce terme qui complique tout]
+Le terme de r\'epulsion \'electron-\'electron $\sum_{i<j} 1/r_{ij}$
+est le c\oe{}ur de la difficult\'e.
+Il \emph{couple} tous les \'electrons entre eux~: on ne peut pas calculer
+le mouvement de l'\'electron 1 sans savoir o\`u est l'\'electron 2,
+et r\'eciproquement.
+Cette interd\'ependance s'appelle la \textbf{corr\'elation \'electronique}.
+Toute la sophistication des m\'ethodes de chimie quantique vise \`a la
+traiter correctement.
+\end{pedagogique}
+
+% ------------------------------------------------------------
+\subsection{Les orbitales et les spin-orbitales}
+
+\begin{pedagogique}[Qu'est-ce qu'une orbitale~?]
+Une orbitale spatiale est une fonction math\'ematique $\phi_p(\mathbf{r})$
+qui d\'ecrit la r\'egion de l'espace o\`u un \'electron a une probabilit\'e
+\'elev\'ee d'\^etre trouv\'e.
+On peut l'imaginer comme un \emph{nuage de densit\'e \'electronique}
+autour des noyaux.
+
+En plus de sa position, chaque \'electron poss\`ede un \textbf{spin}, une
+propri\'et\'e purement quantique qui peut prendre deux valeurs~:
+$\alpha$ (spin ``up'' $\uparrow$) ou $\beta$ (spin ``down'' $\downarrow$).
+Une \textbf{spin-orbitale} $\chi_p$ combine une orbitale spatiale et une
+valeur de spin~: c'est l'unit\'e de base pour d\'ecrire l'\'etat d'un
+\'electron.
+\end{pedagogique}
+
+Pour H\textsubscript{2} en base STO-3G~:
+\begin{align*}
+  \text{2 orbitales spatiales} \times \text{2 valeurs de spin}
+  &= \textbf{4 spin-orbitales}
+\end{align*}
+Un \'etat \'electronique est alors d\'ecrit en sp\'ecifiant quelles
+spin-orbitales sont \emph{occup\'ees}.
+Par exemple, l'\'etat $|1100\rangle$ signifie que les spin-orbitales
+d'indices 0 et 1 sont occupées (un électron chacune) et celles d'indices 2 et 3 sont vides, dans la convention pédagogique en ordre croissant utilisée ici.
+
+% ------------------------------------------------------------
+\subsection{L'espace de Hilbert et le secteur physique}
+
+L'espace de Hilbert complet pour 4 spin-orbitales contient tous les
+\'etats possibles~:
+\begin{equation}
+  \dim(\mathcal{H}_\text{Fock}) = 2^4 = 16 \,,
+\end{equation}
+comprenant des \'etats avec 0, 1, 2, 3 ou 4 \'electrons.
+
+\begin{pedagogique}[Pourquoi restreindre au bon nombre d'\'electrons~?]
+H\textsubscript{2} neutre poss\`ede exactement 2 \'electrons.
+Un \'etat avec 3 \'electrons repr\'esente H\textsubscript{2}\textsuperscript{-}
+(un ion charg\'e n\'egativement), ce n'est pas la m\^eme mol\'ecule~!
+Si l'on diagonalise dans tout l'espace de Fock sans contrainte,
+l'algorithme pourrait trouver un \'etat non physique et retourner une
+\'energie incorrecte.
+
+Il est donc essentiel de restreindre la diagonalisation au
+\textbf{secteur \`a $N$ \'electrons fix\'e}, appel\'e secteur many-body.
+\end{pedagogique}
+
+Pour H\textsubscript{2} ($N=2$ \'electrons, $M=4$ spin-orbitales)~:
+\begin{equation}
+  d = \binom{M}{N} = \binom{4}{2} = 6 \,.
+  \label{eq:dim_h2}
+\end{equation}
+
+Les 6 \'etats physiques sont~:
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+\textbf{\'Etat} & \textbf{Interpr\'etation} \\
+\midrule
+$|1100\rangle$ & spin-orbitales 0 et 1 occup\'ees \\
+$|1010\rangle$ & spin-orbitales 0 et 2 occup\'ees \\
+$|1001\rangle$ & spin-orbitales 0 et 3 occup\'ees \\
+$|0110\rangle$ & spin-orbitales 1 et 2 occup\'ees \\
+$|0101\rangle$ & spin-orbitales 1 et 3 occup\'ees \\
+$|0011\rangle$ & spin-orbitales 2 et 3 occup\'ees \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% ------------------------------------------------------------
+\subsection{La seconde quantification}
+
+Pour coder l'Hamiltonien sur ordinateur (ou sur un circuit quantique),
+on utilise le formalisme de la \textbf{seconde quantification}.
+Plut\^ot que d'\'ecrire explicitement la fonction d'onde de chaque
+\'electron, on d\'ecrit l'\'etat global par les \emph{occupations}
+des spin-orbitales, et on manipule des \textbf{op\'erateurs de cr\'eation}
+$\hat{a}^\dagger_p$ et \textbf{d'annihilation} $\hat{a}_p$.
+
+\begin{pedagogique}[Analogie du vestiaire]
+Imaginez $M$ cases num\'erot\'ees (les spin-orbitales).
+$\hat{a}^\dagger_p$~: place un \'electron dans la case $p$
+  (cr\'eation d'un \'electron).
+$\hat{a}_p$~: retire l'\'electron de la case $p$
+  (annihilation d'un \'electron).
+$\hat{a}^\dagger_p \hat{a}_q$~: d\'eplace un \'electron de la case $q$
+  vers la case $p$ (terme \`a un corps).
+$\hat{a}^\dagger_p \hat{a}^\dagger_q \hat{a}_r \hat{a}_s$~: interaction
+  entre deux \'electrons, tenant compte de leur r\'epulsion (terme \`a deux corps).
+\end{pedagogique}
+
+L'Hamiltonien \'electronique en seconde quantification devient~:
+\begin{equation}
+  \hat{H} = \underbrace{\sum_{p,q} h_{pq}\, \hat{a}^\dagger_p \hat{a}_q}_{
+    \text{termes \`a un corps}}
+  + \underbrace{\frac{1}{2} \sum_{p,q,r,s} g_{pqrs}\,
+    \hat{a}^\dagger_p \hat{a}^\dagger_q \hat{a}_s \hat{a}_r}_{
+    \text{termes \`a deux corps (r\'epulsion e-e)}} \,,
+  \label{eq:second_quant}
+\end{equation}
+o\`u~:
+\begin{itemize}
+  \item $h_{pq} = \langle \chi_p | \hat{T} + \hat{V}_{eN} | \chi_q \rangle$~:
+    int\'egrales \`a un corps (cin\'etique + attraction noyau), calcul\'ees
+    par PySCF.
+  \item $g_{pqrs} = \langle \chi_p \chi_q | r_{12}^{-1} | \chi_r \chi_s \rangle$~:
+    int\'egrales \`a deux corps (r\'epulsion \'electron-\'electron), calcul\'ees
+    par PySCF.
+\end{itemize}
+
+L'\'energie totale est alors~:
+\begin{equation}
+  E_\text{tot} = \langle \Psi | \hat{H} | \Psi \rangle + E_\text{nuc} \,.
+  \label{eq:etot}
+\end{equation}
+
+
+% ------------------------------------------------------------
+\subsection{De la seconde quantification au calcul quantique}
+\label{sec:second_to_qubit}
+
+La seconde quantification est la langue naturelle de la chimie quantique
+moderne, mais un ordinateur quantique manipule des \textbf{qubits}, pas des
+opérateurs fermioniques $\hat a_p^\dagger$ et $\hat a_p$.
+Il faut donc une traduction.
+
+\begin{pedagogique}[Pourquoi il faut une traduction]
+Un électron est un fermion~: deux opérateurs fermioniques ne se comportent
+pas comme de simples variables binaires. Ils doivent respecter les relations
+d'anticommutation, qui encodent le principe de Pauli et le signe obtenu quand
+on échange deux électrons.
+Un qubit, lui, est un système à deux niveaux que l'on mesure dans une base
+comme $\ket{0}$, $\ket{1}$.
+Le rôle d'un mapping comme Jordan-Wigner est de représenter correctement
+la physique fermionique avec des opérateurs de qubits.
+\end{pedagogique}
+
+La chaîne conceptuelle est donc~:
+\begin{equation}
+\text{molécule}
+\longrightarrow
+\text{intégrales } h_{pq}, g_{pqrs}
+\longrightarrow
+\hat H_\text{fermionique}
+\longrightarrow
+\hat H_\text{qubit}
+\longrightarrow
+\text{mesures quantiques}.
+\end{equation}
+
+Le dépôt contient un parcours de validation Jordan--Wigner sur H$_2$. On doit comparer les opérateurs dans le même secteur physique et conserver les sorties de cette validation avec la révision exécutée.
+
+% ============================================================
+\section{M\'ethodes de r\'esolution}
+\label{sec:methodes}
+
+% ------------------------------------------------------------
+\subsection{La méthode Hartree-Fock (HF)}
+\label{sec:hf_detail}
+
+Hartree-Fock est la première approximation centrale de la chimie quantique
+moléculaire. Elle est assez simple pour être calculée efficacement sur
+ordinateur classique, mais assez riche pour capturer une grande partie de la
+physique de liaison.
+
+\begin{pedagogique}[Idée centrale de Hartree-Fock]
+Hartree-Fock cherche la meilleure approximation de la fonction d'onde sous la
+forme d'un \textbf{seul déterminant de Slater}.
+Autrement dit, on ne garde qu'une seule configuration électronique principale.
+Chaque électron n'est pas décrit comme interagissant instantanément avec
+chaque autre électron, mais comme se déplaçant dans un \textbf{champ moyen}
+créé par la densité globale des autres électrons.
+\end{pedagogique}
+
+\subsubsection*{Pourquoi un déterminant de Slater~?}
+
+Les électrons sont des fermions.
+La fonction d'onde à plusieurs électrons doit donc changer de signe quand
+on échange deux électrons~:
+\begin{equation}
+  \Psi(x_1,x_2,\dots,x_i,\dots,x_j,\dots,x_N)
+  = -\Psi(x_1,x_2,\dots,x_j,\dots,x_i,\dots,x_N).
+\end{equation}
+Cette propriété s'appelle l'\textbf{antisymétrie fermionique}.
+Elle est responsable du principe d'exclusion de Pauli~: deux électrons ne
+peuvent pas occuper exactement la même spin-orbitale.
+
+Un déterminant de Slater impose automatiquement cette antisymétrie~:
+\begin{equation}
+  \Psi_\mathrm{HF}(x_1,\dots,x_N)
+  = \frac{1}{\sqrt{N!}}
+  \det\left[\chi_i(x_j)\right]_{i,j=1}^{N}.
+  \label{eq:slater}
+\end{equation}
+Ici $x_j=(\mathbf r_j,s_j)$ désigne la position et le spin de l'électron
+$j$, et $\chi_i$ est une spin-orbitale.
+
+\begin{pedagogique}[Lecture intuitive du déterminant]
+Le déterminant additionne toutes les façons possibles d'assigner les
+électrons aux orbitales, avec des signes positifs ou négatifs.
+Si deux colonnes sont échangées, donc si deux électrons sont échangés,
+le déterminant change de signe.
+Si deux électrons veulent occuper exactement la même spin-orbitale, deux
+lignes deviennent identiques et le déterminant vaut zéro~: le principe de
+Pauli est respecté automatiquement.
+\end{pedagogique}
+
+\subsubsection*{Champ moyen et auto-cohérence}
+
+Hartree-Fock transforme le problème à $N$ électrons corrélés en un
+problème effectif à une particule.
+Chaque électron voit~:
+\begin{itemize}
+  \item l'attraction des noyaux,
+  \item la répulsion moyenne de la densité électronique,
+  \item un terme d'échange purement quantique dû à l'antisymétrie.
+\end{itemize}
+On résout alors des équations de type~:
+\begin{equation}
+  \hat f\,\chi_i = \varepsilon_i\,\chi_i,
+  \label{eq:fock}
+\end{equation}
+où $\hat f$ est l'opérateur de Fock.
+
+La difficulté est que l'opérateur de Fock dépend lui-même des orbitales
+que l'on cherche.
+On utilise donc une procédure SCF, pour \emph{Self-Consistent Field}~:
+\begin{enumerate}
+  \item proposer des orbitales initiales,
+  \item construire la densité électronique,
+  \item construire le champ moyen et l'opérateur de Fock,
+  \item résoudre pour obtenir de nouvelles orbitales,
+  \item recommencer jusqu'à stabilisation de l'énergie.
+\end{enumerate}
+
+\subsubsection*{Ce que Hartree-Fock capture et ce qu'il manque}
+
+Hartree-Fock capture déjà l'énergie cinétique, l'attraction électron-noyau,
+la répulsion moyenne électron-électron et l'\textbf{échange}.
+En revanche, il manque la \textbf{corrélation électronique dynamique}~:
+les électrons ne s'évitent pas instantanément de manière optimale.
+
+La vraie fonction d'onde n'est généralement pas un seul déterminant,
+mais une combinaison de plusieurs configurations~:
+\begin{equation}
+  \Psi_\text{exacte} \simeq c_0 D_0 + c_1 D_1 + c_2 D_2 + \cdots.
+\end{equation}
+Dans cette représentation, Hartree-Fock utilise uniquement $D_0$.
+FCI, au contraire, optimise tous les coefficients $c_I$ possibles dans la
+base choisie.
+
+Par le principe variationnel, Hartree-Fock donne une borne supérieure de
+l'énergie exacte dans la base~:
+\begin{equation}
+  E_\text{HF} \geq E_\text{FCI}.
+  \label{eq:hf_variationnel}
+\end{equation}
+L'énergie de corrélation est donc~:
+\begin{equation}
+  E_\text{corr} = E_\text{FCI} - E_\text{HF} \leq 0.
+  \label{eq:ecorr}
+\end{equation}
+
+Pour H\textsubscript{2}/STO-3G à l'équilibre~:
+\begin{align}
+  E_\text{HF}  &= -1.116759307396~\text{Ha}, \\
+  E_\text{FCI} &= -1.137283834489~\text{Ha}, \\
+  E_\text{HF}-E_\text{FCI} &\approx 0.02052453~\text{Ha}.
+\end{align}
+Cela correspond à environ $0.56~\text{eV}$ ou $12.9~\text{kcal/mol}$.
+Cette quantité est l'énergie manquée par Hartree-Fock parce qu'il ne
+capture pas toute la corrélation électronique.
+
+\begin{resultat}[Message à retenir]
+Hartree-Fock donne la meilleure solution possible si l'on accepte de décrire
+la molécule par un seul déterminant de Slater.
+FCI améliore cette description en combinant tous les déterminants possibles
+et récupère donc la corrélation électronique manquée.
+\end{resultat}
+
+\paragraph{Importance pour l'ALD.}
+Les barrières d'activation des réactions ALD peuvent être de l'ordre de
+quelques kcal/mol.
+Une erreur de l'ordre de $10$ à $15~\text{kcal/mol}$ peut donc inverser une
+conclusion chimique~: une réaction prédite favorable peut devenir défavorable,
+ou inversement.
+C'est pourquoi le pipeline doit aller au-delà de Hartree-Fock et se comparer
+systématiquement à des références plus précises.
+
+% ------------------------------------------------------------
+\subsection{La m\'ethode FCI (\emph{Full Configuration Interaction})}
+\label{sec:fci_detail}
+
+\begin{pedagogique}[FCI~: la r\'ef\'erence exacte dans la base choisie]
+L\`a o\`u Hartree-Fock prend un seul d\'eterminant de Slater, FCI prend
+\textbf{tous les d\'eterminants possibles} dans la base choisie et
+cherche la combinaison optimale.
+C'est \'equivalent \`a diagonaliser exactement la matrice de l'Hamiltonien
+dans l'espace complet des configurations \'electroniques.
+Le r\'esultat est l'\'energie la plus basse atteignable dans cette base~:
+on l'appelle la \emph{limite FCI}.
+
+FCI est exact (dans la base), mais son co\^ut calcul cro\^it de fa\c{c}on
+\textbf{exponentielle} avec le nombre d'\'electrons et d'orbitales~:
+c'est le probl\`eme fondamental que les ordinateurs quantiques pourraient
+r\'esoudre.
+\end{pedagogique}
+
+La fonction d'onde FCI s'\'ecrit comme une superposition de tous les
+d\'eterminants de Slater~:
+\begin{equation}
+  |\Psi_\text{FCI}\rangle
+  = \sum_{I} c_I |D_I\rangle \,,
+  \label{eq:fci}
+\end{equation}
+o\`u la somme court sur tous les $d = \binom{M}{N}$ d\'eterminants
+du secteur \`a $N$ \'electrons, et les $c_I$ sont les coefficients
+optimaux trouv\'es par diagonalisation.
+
+
+\paragraph{Complexité.}
+La taille du secteur à nombre d'électrons fixé vaut $\binom{M}{N}$. Pour H$_2$ elle vaut 6 ; pour LiH elle vaut 495. À $N_\alpha,N_\beta$ fixés, la dimension devient $\binom{K}{N_\alpha}\binom{K}{N_\beta}$ : respectivement 4 et 225 pour ces deux singulets. Les méthodes FCI spécialisées exploitent cette structure et des produits matrice-vecteur ; elles ne nécessitent pas toujours la matrice dense complète. Le seuil historique 100 du script LiH est un choix logiciel prudent, pas une limite fondamentale de FCI.
+% ------------------------------------------------------------
+\subsection{Le Variational Quantum Eigensolver (VQE)}
+\label{sec:vqe_detail}
+
+\begin{pedagogique}[VQE~: l'algorithme hybride classique-quantique]
+VQE est l'algorithme-cl\'e pour les applications en chimie quantique
+sur ordinateurs quantiques actuels.
+Son id\'ee~: on ne diagonalise plus la matrice entie\`ere (trop grand),
+mais on pr\'epare un \'etat quantique param\'etr\'e
+$|\psi(\boldsymbol{\theta})\rangle$ sur un circuit quantique,
+et on cherche les param\`etres $\boldsymbol{\theta}$ qui minimisent
+l'\'energie attendue.
+Un optimiseur classique ajuste les param\`etres it\'erativement~:
+c'est un dialogue entre le processeur quantique (qui mesure l'\'energie)
+et le processeur classique (qui met \`a jour les param\`etres).
+\end{pedagogique}
+
+Formellement, le VQE minimise~:
+\begin{equation}
+  E(\boldsymbol{\theta})
+  = \langle \psi(\boldsymbol{\theta}) | \hat{H} | \psi(\boldsymbol{\theta}) \rangle
+  \xrightarrow[\boldsymbol{\theta}]{\min} E_0 \,,
+  \label{eq:vqe}
+\end{equation}
+o\`u $E_0$ est l'\'energie fondamentale.
+Par le principe variationnel, $E(\boldsymbol{\theta}) \geq E_0$ pour
+tout $\boldsymbol{\theta}$.
+
+
+\paragraph{Trois formes de calcul variationnel dans le dépôt.}
+Le fallback classique optimise un état sur une petite matrice dense et peut substituer une diagonalisation exacte si l'optimisation échoue. Le VQE Qiskit prépare un circuit puis utilise une espérance exacte de simulateur. Le solveur à tirs finis estime l'énergie à partir de comptages de mesures. Le premier vérifie une logique numérique, le deuxième vérifie une famille de circuits, le troisième ajoute une incertitude statistique. Aucun ne constitue à lui seul une exécution sur QPU.
+\begin{resultat}[Portée de la précision numérique]
+Dans le JSON H$_2$ archivé à $0.74$~\AA, l'erreur du fallback vaut $3.80\times10^{-14}$~Ha. Sur les huit points du CSV, le maximum vaut $6.31\times10^{-12}$~Ha à $1.5$~\AA. Ces accords valident un petit problème en base finie ; ils ne représentent pas la précision absolue de la chimie réelle.
+\end{resultat}
+\subsubsection*{Comment VQE calcule-t-il concrètement une énergie~?}
+
+Sur un ordinateur quantique, on ne lit pas directement
+$\langle \psi|\hat H|\psi\rangle$ comme une valeur stockée en mémoire.
+On doit d'abord écrire l'Hamiltonien sous la forme d'une somme de chaînes
+de Pauli~:
+\begin{equation}
+  \hat H_\text{qubit}
+  = \sum_{\ell} c_\ell P_\ell,
+  \qquad
+  P_\ell \in \{I,X,Y,Z\}^{\otimes n}.
+  \label{eq:pauli_sum}
+\end{equation}
+Alors l'énergie devient~:
+\begin{equation}
+  E(\boldsymbol\theta)
+  = \sum_{\ell} c_\ell
+  \langle \psi(\boldsymbol\theta)|P_\ell|\psi(\boldsymbol\theta)\rangle.
+\end{equation}
+Chaque terme $\langle P_\ell\rangle$ est estimé par des mesures répétées.
+
+\begin{pedagogique}[Exemple de mesure]
+Si $P_\ell=Z_0Z_1$, on mesure les qubits 0 et 1 dans la base computationnelle.
+Chaque résultat donne une valeur $+1$ ou $-1$.
+La moyenne statistique des résultats estime $\langle Z_0Z_1\rangle$.
+Si $P_\ell=X_0X_1$, on applique d'abord une porte de Hadamard sur les deux
+qubits pour convertir une mesure de $X$ en mesure de $Z$.
+Si $P_\ell=Y_0Y_1$, on applique une rotation de base adaptée avant la mesure.
+\end{pedagogique}
+
+Le VQE est donc hybride~:
+\begin{itemize}
+  \item le processeur quantique prépare l'état et estime les moyennes de Pauli,
+  \item l'ordinateur classique additionne les termes, calcule l'énergie et met
+  à jour les paramètres $\boldsymbol\theta$.
+\end{itemize}
+
+
+\begin{attention}[Principe variationnel et données bruitées]
+La borne $E(\theta)\geq E_0$ porte sur l'espérance exacte d'un état normalisé du même Hamiltonien et dans le bon secteur. Une estimation à tirs finis peut fluctuer en dessous de $E_0$. Une énergie extrapolée par mitigation peut aussi perdre cette borne. On doit alors publier une incertitude et ne pas interpréter automatiquement une valeur plus basse comme une amélioration physique.
+\end{attention}
+% ------------------------------------------------------------
+\subsection{Mapping fermions-qubits~: Jordan-Wigner}
+\label{sec:jw}
+
+Pour exécuter une simulation de chimie quantique sur un ordinateur quantique,
+il faut transformer l'Hamiltonien fermionique~:
+\begin{equation}
+  \hat H = \sum_{pq}h_{pq}\,a_p^\dagger a_q
+  + \frac{1}{2}\sum_{pqrs}g_{pqrs}\,a_p^\dagger a_q^\dagger a_s a_r
+\end{equation}
+en un Hamiltonien de qubits, c'est-à-dire une somme de produits de matrices
+de Pauli.
+
+Le mapping de Jordan-Wigner encode l'occupation d'une spin-orbitale $p$ dans
+un qubit $p$~:
+\begin{equation}
+  \ket{0}_p \Longleftrightarrow \text{spin-orbitale vide},
+  \qquad
+  \ket{1}_p \Longleftrightarrow \text{spin-orbitale occupée}.
+\end{equation}
+Mais il doit aussi reproduire les signes fermioniques.
+C'est le rôle des chaînes de $Z$ qui apparaissent dans la transformation~:
+\begin{align}
+  a_p^\dagger
+  &= \left(\prod_{j<p} Z_j\right)\frac{X_p - iY_p}{2}, \\
+  a_p
+  &= \left(\prod_{j<p} Z_j\right)\frac{X_p + iY_p}{2}.
+  \label{eq:jw}
+\end{align}
+
+\begin{pedagogique}[Intuition de la chaîne de $Z$]
+Quand on déplace ou échange des fermions, des signes moins apparaissent.
+La chaîne de $Z$ dans Jordan-Wigner garde la mémoire de la parité du
+nombre d'électrons situés avant l'orbitale $p$.
+Elle encode donc le fait qu'un électron n'est pas un simple bit classique.
+\end{pedagogique}
+
+Pour H\textsubscript{2}/STO-3G, on a 4 spin-orbitales, donc 4 qubits dans
+l'encodage direct.
+
+La validation doit comparer le spectre restreint au même nombre d'électrons et, si nécessaire, aux mêmes nombres de spins. Le fichier \path{scripts/validate_jw_h2.py} propose cette comparaison, avec OpenFermion ou un petit mapping local dense. L'existence de ce script ne remplace pas son exécution dans un environnement avec les dépendances requises.
+
+% ------------------------------------------------------------
+\subsection{R\'eduction d'espace actif (CAS)}
+
+\begin{pedagogique}[L'id\'ee de l'espace actif]
+Toutes les orbitales d'une mol\'ecule ne sont pas \'egalement importantes
+pour d\'ecrire sa chimie.
+Les orbitales de c\oe{}ur (proches des noyaux, tr\`es basses en \'energie)
+sont presque toujours doublement occup\'ees~: elles contribuent peu \`a la
+corr\'elation \'electronique.
+Les orbitales de valence (impliqu\'ees dans les liaisons) sont celles qui
+``jouent le jeu'' chimique.
+
+L'espace actif CAS($n_e$, $n_\text{orb}$) consiste \`a~:
+\begin{enumerate}
+  \item \emph{Geler} les orbitales de c\oe{}ur (toujours occup\'ees).
+  \item Traiter exactement (par FCI) $n_e$ \'electrons dans $n_\text{orb}$
+    orbitales de valence s\'electionn\'ees.
+  \item N\'egliger les orbitales virtuelles trop hautes en \'energie.
+\end{enumerate}
+On obtient ainsi une r\'eduction drastique de la dimension \`a traiter,
+moyennant une approximation contr\^ol\'ee.
+\end{pedagogique}
+
+Pour \'etre rigoureux, l'\'energie de l'espace actif r\'eduit doit inclure
+le \textbf{d\'ecalage d'\'energie de c\oe{}ur} (\emph{core energy shift})~:
+la contribution \'energ\'etique des \'electrons gel\'es, qui ne participe
+pas \`a la diagonalisation active mais doit \^etre ajout\'ee pour obtenir
+une \'energie totale comparable \`a HF et FCI.
+
+
+% ============================================================
+
+\section{Des orbitales atomiques au Hamiltonien : calcul détaillé}
+\label{sec:integrales}
+\subsection{Ce que signifie une base STO-3G}
+Une orbitale atomique de base $\varphi_\mu$ est une fonction connue. Une orbitale moléculaire $\phi_p$ est une combinaison de ces fonctions :
+\begin{equation}
+\phi_p(\mathbf r)=\sum_\mu C_{\mu p}\varphi_\mu(\mathbf r).
+\end{equation}
+Dans STO-3G, une fonction contractée utilise trois primitives gaussiennes pour approcher une forme de type Slater. Cela ne veut pas dire que trois qubits sont associés à chaque orbitale. Le nombre de qubits Jordan--Wigner dépend des spin-orbitales retenues, pas du nombre de primitives d'intégration. Une base minimale facilite la validation ; elle laisse une erreur de base qui subsiste même avec un solveur exact.
+\subsection{Le recouvrement et les équations SCF}
+Les fonctions atomiques ne sont pas orthogonales. Leur matrice de recouvrement est $S_{\mu\nu}=\langle\varphi_\mu|\varphi_\nu\rangle$. Les orbitales moléculaires satisfont $C^\dagger SC=I$. Pour un RHF fermé à orbitales réelles :
+\begin{align}
+D_{\mu\nu}&=2\sum_{i\in\mathrm{occ}}C_{\mu i}C_{\nu i},\\
+F_{\mu\nu}&=h_{\mu\nu}+\sum_{\lambda\sigma}D_{\lambda\sigma}
+\left[(\mu\nu|\lambda\sigma)-\tfrac12(\mu\lambda|\nu\sigma)\right],\\
+FC&=SC\varepsilon,\\
+E_\mathrm{RHF}&=\tfrac12\sum_{\mu\nu}D_{\mu\nu}(h_{\mu\nu}+F_{\mu\nu})+E_\mathrm{nuc}.
+\end{align}
+L'équation est non linéaire parce que $F$ dépend de $D$, qui dépend de $C$. Une itération construit $F$, diagonalise le problème généralisé, réoccupe les orbitales puis met à jour $D$. Des accélérateurs de convergence peuvent aider sans changer l'objectif physique. La somme des énergies orbitalaires occupées n'est pas l'énergie totale : les interactions seraient comptées plusieurs fois.
+\begin{pedagogique}[Ce qu'est une convergence SCF]
+Le programme cherche une densité qui reproduit le champ qui l'a engendrée. Une énergie qui change peu ne prouve pas toujours que la bonne solution physique a été trouvée. Il faut vérifier le statut de convergence, le nombre d'électrons, le spin, et comparer d'autres solutions si le système est difficile.
+\end{pedagogique}
+\subsection{Transformation des intégrales AO vers MO}
+L'intégrale à un électron comprend l'énergie cinétique et l'attraction nucléaire : $h_{\mu\nu}=\langle\varphi_\mu|\hat T+\hat V_{eN}|\varphi_\nu\rangle$. Le code applique $h^\mathrm{MO}=C^\dagger h^\mathrm{AO}C$. Les intégrales à deux électrons en notation chimiste sont
+\begin{equation}
+(pq|rs)=\iint\phi_p^*(1)\phi_q(1)\frac1{r_{12}}\phi_r^*(2)\phi_s(2)\,d1\,d2.
+\end{equation}
+On transforme les quatre indices avec les coefficients $C$. Le fichier \texttt{electronic\_}\allowbreak\texttt{structure.py} réalise cette opération avec \texttt{numpy.einsum}. Les formes attendues sont $(K,K)$ pour \texttt{h1\_mo} et $(K,K,K,K)$ pour \texttt{eri\_mo}. Leur dimension encode le nombre d'orbitales, pas le nombre de déterminants.
+\subsection{La permutation d'indices qui évite une erreur de physique}
+Le contrat du projet est
+\begin{equation}
+\hat H_\mathrm{act}=\sum_{PQ}h_{PQ}a_P^\dagger a_Q+
+\frac12\sum_{PQRS}g_{PQRS}a_P^\dagger a_Q^\dagger a_Sa_R.
+\end{equation}
+Si $P=(p,\sigma_P)$, alors
+\begin{align}
+h_{PQ}&=h_{pq}\delta_{\sigma_P\sigma_Q},\\
+g_{PQRS}&=(pr|qs)\delta_{\sigma_P\sigma_R}\delta_{\sigma_Q\sigma_S}.
+\end{align}
+C'est bien \texttt{eri\_mo[p,r,q,s]} qui fournit le coefficient du terme ordonné $a_P^\dagger a_Q^\dagger a_Sa_R$. Copier directement \texttt{eri\_mo[p,q,r,s]} dans cet opérateur changerait le Hamiltonien. Un préfacteur $1/4$ apparaîtrait avec une autre convention à intégrales antisymétrisées ; mélanger ces conventions est incorrect.
+\subsection{Ordre entrelacé, ordre tensoriel et chaînes binaires}
+L'ordre canonique du dépôt est $(\alpha_0,\beta_0,\alpha_1,\beta_1,\ldots)$, avec $P=2p+\sigma$ et $\sigma\in\{0,1\}$. L'entier d'occupation vaut $b=\sum_P n_P2^P$. L'affichage Qiskit est $|n_{M-1}\cdots n_0\rangle$. Ainsi occuper les indices 0 et 1 donne l'entier 3 et le ket affiché $|0011\rangle$ sur quatre qubits. Une écriture en ordre croissant des occupations donnerait la liste $(1,1,0,0)$ ; il s'agit du même déterminant.
+\begin{attention}[Convention de lecture des exemples précédents]
+Dans les tableaux pédagogiques de configurations, une liste d'occupations peut être écrite de gauche à droite en ordre d'orbitales. Dans les circuits et comptages Qiskit, le bit 0 est à droite. Toujours préciser la convention avant d'interpréter $1100$ ou $0011$ ; une permutation d'affichage ne doit pas devenir une permutation physique non appliquée aux opérateurs.
+\end{attention}
+\subsection{Application d'un opérateur fermionique à un déterminant}
+Pour un état d'occupation, $a_P$ donne zéro si l'orbitale $P$ est vide. Sinon, il enlève l'électron et multiplie l'état par $(-1)^{\sum_{j<P}n_j}$. L'opérateur $a_P^\dagger$ suit la règle analogue et donne zéro si l'orbitale est déjà occupée. Dans $a_P^\dagger a_Q^\dagger a_Sa_R$, on applique d'abord $a_R$, puis $a_S$, puis $a_Q^\dagger$, puis $a_P^\dagger$. Le signe doit être recalculé après chaque occupation modifiée.
+\begin{pedagogique}[Un petit exemple de signe]
+Avec les occupations $(1,1,0,0)$, annihiler l'orbitale 1 traverse un électron occupé d'indice inférieur : le résultat porte un signe moins. Annihiler l'orbitale 0 ne traverse aucun électron. C'est cette différence que la chaîne de $Z$ Jordan--Wigner reproduit.
+\end{pedagogique}
+La matrice locale est construite en parcourant les déterminants et en accumulant ces contributions. On vérifie ensuite son hermiticité et son action dans le secteur choisi. Un Hamiltonien hermitien peut encore être mal indexé : l'hermiticité est nécessaire mais pas suffisante.
+
+\section{Espaces actifs : approximation, cœur gelé et références}
+\label{sec:active_detail}
+\subsection{Trois ensembles d'orbitales}
+Un CAS partitionne les orbitales en cœur doublement occupé, orbitales actives dont les occupations varient et orbitales externes maintenues vides. Pour un RHF fermé, $n_\mathrm{core}=(N-n_e)/2$. La sélection canonique du code choisit les orbitales actives d'indices $n_\mathrm{core},\ldots,n_\mathrm{core}+n_o-1$. La sélection manuelle fournit des indices explicites et utilise \texttt{sort\_mo(...,base=0)}. Augmenter $n_o$ ne garantit une amélioration monotone que pour une famille cohérente d'espaces emboîtés et le même Hamiltonien de départ.
+\subsection{Pourquoi le cœur modifie aussi l'intégrale à un corps}
+Geler des électrons ne consiste pas à supprimer des lignes et des colonnes. Les électrons actifs continuent à ressentir le champ du cœur. En orbitales spatiales réelles,
+\begin{align}
+h^\mathrm{eff}_{pq}&=h_{pq}+\sum_{i\in\mathrm{core}}[2(pq|ii)-(pi|iq)],\\
+E_\mathrm{core,elec}&=2\sum_i h_{ii}+\sum_{ij}[2(ii|jj)-(ij|ji)],\\
+E_\mathrm{const}&=E_\mathrm{core,elec}+E_\mathrm{nuc},\\
+E_\mathrm{tot}&=E_\mathrm{act}+E_\mathrm{const}.
+\end{align}
+Les termes $2J-K$ traduisent la répulsion et l'échange avec le cœur. Le code délègue ces intégrales effectives à \texttt{PySCF CASCI.get\_h1eff} et récupère les intégrales actives à deux corps par \texttt{get\_h2eff}.
+\begin{attention}[Une seule addition de la constante]
+La valeur \texttt{constant\_energy} de \texttt{PreparedElectronicProblem} inclut déjà la répulsion nucléaire. Il faut ajouter cette constante une seule fois à l'énergie active. Le Hamiltonien de \texttt{PreparedQuantumProblem} ne l'incorpore pas dans son terme identité. Ce dernier peut néanmoins contenir une identité issue du mapping des occupations : identité de Pauli et constante moléculaire externe sont deux objets distincts.
+\end{attention}
+\subsection{CASCI et CASSCF ne résolvent pas la même optimisation}
+CASCI optimise les coefficients des déterminants dans un espace d'orbitales fixé. CASSCF optimise aussi les orbitales par rotations entre sous-espaces. Le parcours générique étudié prépare les intégrales CAS à partir des orbitales RHF et compare au CASCI de PySCF. La présence d'une fonction CASSCF dans la bibliothèque n'implique pas son emploi dans ce parcours.
+\subsection{Référence HF et référence Aufbau active}
+Une sélection manuelle peut exclure une orbitale occupée du HF moléculaire et geler une autre orbitale. Dans ce cas, le déterminant de plus basse occupation dans le registre actif n'est pas la projection exacte du HF moléculaire. \texttt{quantum\_problem.py} distingue \texttt{molecular\_hartree\_fock} et \texttt{active\_space\_aufbau}. Le générateur UCCSD vérifie que son déterminant de référence est compatible avec l'occupation à partir de laquelle Qiskit Nature génère les excitations. Cette vérification évite de combiner un circuit de référence et une liste d'excitations décrivant deux problèmes différents.
+\subsection{Décomposition indispensable des erreurs}
+\begin{align}
+\Delta_\mathrm{solveur}&=E_\mathrm{VQE}-E_\mathrm{CASCI},\\
+\Delta_\mathrm{actif}&=E_\mathrm{CASCI}-E_\mathrm{FCI},\\
+\Delta_\mathrm{total}&=E_\mathrm{VQE}-E_\mathrm{FCI}
+=\Delta_\mathrm{solveur}+\Delta_\mathrm{actif}.
+\end{align}
+Ces quantités supposent même géométrie, même base et mêmes conventions de constante. Une erreur d'espace actif ne se corrige pas par davantage de tirs. Une erreur de base ne se corrige pas par un optimiseur plus précis. Lorsque FCI manque, les erreurs actif et total doivent être absentes ou \texttt{null}, et non mises à zéro. Le moteur de balayage suit cette logique.
+\begin{pedagogique}[Exemple de diagnostic]
+Si VQE et CASCI coïncident à $10^{-10}$~Ha mais restent à $0.02$~Ha de FCI, le solveur résout très bien un modèle trop petit. La prochaine dépense utile est une étude des orbitales et de la corrélation manquante ; augmenter le nombre d'itérations du même solveur a peu d'intérêt.
+\end{pedagogique}
+
+\section{Circuits paramétrés et optimisation VQE en détail}
+\label{sec:circuits}
+\subsection{Préparation du déterminant de référence}
+Un registre est initialisé à $|0\cdots0\rangle$. Une porte $X$ sur chaque spin-orbitale occupée prépare le déterminant de référence. Le circuit \texttt{hf\_reference} n'a aucun paramètre : son énergie vérifie le raccord entre intégrales, mapping et référence. Un résultat sans paramètre n'est pas une optimisation de corrélation.
+\subsection{Le circuit H2Pair : un exemple entièrement compréhensible}
+La famille spécialisée H$_2$ prépare
+\begin{equation}
+|\psi(\theta)\rangle=\cos\theta\,|0011\rangle+\sin\theta\,|1100\rangle.
+\end{equation}
+Les deux états contiennent deux électrons : une paire dans la première ou la seconde orbitale spatiale. Le code \texttt{h2\_pair\_circuit.py} prépare $|0011\rangle$ par deux portes $X$, effectue un changement de base réversible avec des CNOT et une porte $X$, applique une rotation $R_y(2\theta)$ contrôlée par trois qubits, puis inverse le changement de base. Le facteur 2 vient de $R_y(\varphi)|0\rangle=\cos(\varphi/2)|0\rangle+\sin(\varphi/2)|1\rangle$.
+Il s'agit d'une préparation par portes, sans injection directe du vecteur d'état. Cela ne rend pas le circuit scalable à une molécule arbitraire : sa famille à un paramètre est spécifique à H$_2$ minimal et à ses symétries.
+Pour un Hamiltonien réel restreint aux deux déterminants, de matrice $\left(\begin{smallmatrix}A&B\\B&D\end{smallmatrix}\right)$,
+\begin{equation}
+E(\theta)=A\cos^2\theta+D\sin^2\theta+2B\sin\theta\cos\theta+E_\mathrm{const}.
+\end{equation}
+On voit explicitement comment la superposition récupère une énergie de corrélation. Trouver une bonne valeur de $\theta$ revient ici à résoudre un paysage très simple ; cette facilité ne préjuge pas du comportement d'UCCSD sur de grands systèmes.
+\subsection{UCCSD : excitations simples et doubles}
+Avec $i,j$ occupées et $a,b$ virtuelles, on définit schématiquement
+\begin{align}
+T_1&=\sum_{ia}t_i^a a_a^\dagger a_i,\\
+T_2&=\sum_{i<j,a<b}t_{ij}^{ab}a_a^\dagger a_b^\dagger a_j a_i,\\
+|\psi(\boldsymbol\theta)\rangle&=\exp[T(\boldsymbol\theta)-T^\dagger(\boldsymbol\theta)]|\Phi_0\rangle.
+\end{align}
+Les amplitudes règlent le mélange de configurations. Les excitations conservent $N$ et, dans la configuration préservant les populations de spin, $N_\alpha,N_\beta$. Cela ne suffit pas à garantir un état propre de $S^2$. Une décomposition en exponentielles réalisables par portes et leur ordre définissent le circuit effectif. Les générateurs ne commutent pas en général : un produit fini n'est pas automatiquement l'exponentielle exacte de leur somme.
+\texttt{ansatz.py} emploie Qiskit Nature avec \texttt{InterleavedQubitMapper(JordanWignerMapper())} pour adapter l'ordre bloqué alpha/bêta à l'ordre entrelacé du projet. Il expose les excitations, paramètres, compteurs de portes et profondeurs. Le circuit est décomposé deux fois pour les métriques logiques ; la transpilation de référence utilise \texttt{rz,sx,x,cx} avec niveau d'optimisation zéro.
+\begin{attention}[Interpréter un coût de circuit]
+Une profondeur dépend de la décomposition, de la base de portes, de la connectivité et de l'optimisation de compilation. Les ressources abstraites du dépôt ne constituent pas un calendrier d'exécution calibré sur un appareil. Il faut conserver ces conventions avec chaque nombre publié.
+\end{attention}
+\subsection{Solveur Python générique}
+\texttt{GenericVQESolver} reçoit un \texttt{PreparedQuantumProblem}, un \texttt{PreparedAnsatz} et une configuration. Il ne reconstruit pas la molécule et ne calcule pas FCI. Il utilise \texttt{Statevector}\allowbreak\texttt{Estimator}, minimise l'énergie active par SciPy SLSQP, puis ajoute la constante pour les résultats totaux. Les valeurs par défaut sont \texttt{maxiter=100}, \texttt{tolerance=1e-9}, initialisation nulle et aucun départ aléatoire supplémentaire.
+Si l'utilisateur fournit des graines, des petits décalages uniformes autour du départ initial sont ajoutés, avec amplitude par défaut 0.05. Le solveur conserve tous les départs et retient le meilleur convergé ; s'il n'y en a aucun, il garde le meilleur résultat fini tout en conservant un statut de non-convergence. Il ne remplace pas un échec par une diagonalisation exacte.
+\subsection{Évaluation, itération et convergence}
+Une itération d'optimiseur peut exiger plusieurs évaluations de l'énergie, notamment pour estimer un gradient par différences finies. Le nombre d'itérations n'est donc pas le nombre de circuits. Une tolérance SLSQP est un critère algorithmique, pas une certification de $|E-E_0|$. Des départs multiples explorent plusieurs bassins ; ils ne démontrent pas l'optimalité globale.
+\subsection{Pourquoi un simulateur exact reste coûteux}
+Un état pur générique de $n$ qubits contient $2^n$ amplitudes complexes. Le simulateur classique paie ce coût de stockage, même lorsque le circuit est décrit par peu de paramètres. Un processeur quantique évite ce stockage explicite mais impose préparation, mesure, bruit et compilation. L'encodage compact d'un état ne garantit ni sa préparation efficace ni la mesure économique de l'énergie. Le projet n'établit aucun avantage quantique.
+
+
+\subsection{Le fallback historique peut appeler un solveur exact}
+\texttt{FallbackVQESolver} paramètre un vecteur réel $x$ de dimension $d$, le normalise en $\psi=x/\|x\|$ et minimise le quotient de Rayleigh $x^\mathsf{T}Hx/(x^\mathsf{T}x)$. Ce n'est pas une famille de circuits compacte. Le point de départ est le premier déterminant de la base. Le code tente SciPy BFGS ; si le statut n'est pas un succès ou qu'une exception survient, il calcule \texttt{numpy.linalg.eigh(H)} et retourne le vecteur propre fondamental.
+\begin{attention}[Ce qu'un accord fallback--FCI ne démontre pas]
+Un résultat extrêmement précis peut provenir de cette diagonalisation de secours. Les JSON archivés ne fournissent pas toujours un indicateur explicite permettant d'identifier cette branche. Il faut conserver le statut et le type de résultat interne pour attribuer la réussite à l'optimiseur. Le solveur générique UCCSD décrit plus haut n'utilise pas ce remplacement.
+\end{attention}
+\subsection{Un exemple Jordan--Wigner calculé jusqu'au bout}
+L'opérateur d'occupation d'une spin-orbitale devient
+\begin{equation}
+\hat n_p=a_p^\dagger a_p=\frac{I-Z_p}{2}.
+\end{equation}
+Sur $|0\rangle$, $Z$ vaut $+1$ et l'occupation vaut zéro ; sur $|1\rangle$, $Z$ vaut $-1$ et l'occupation vaut un. Pour deux orbitales distinctes,
+\begin{equation}
+\hat n_0\hat n_1=\tfrac14(I-Z_0-Z_1+Z_0Z_1).
+\end{equation}
+Un petit Hamiltonien illustratif $H=\epsilon_0n_0+\epsilon_1n_1+Un_0n_1$ devient donc
+\begin{align}
+H={}&\left(\tfrac{\epsilon_0+\epsilon_1}{2}+\tfrac U4\right)I
+-\left(\tfrac{\epsilon_0}{2}+\tfrac U4\right)Z_0\\
+&-\left(\tfrac{\epsilon_1}{2}+\tfrac U4\right)Z_1+\tfrac U4Z_0Z_1.
+\end{align}
+On vérifie directement que l'état vide donne zéro et l'état doublement occupé donne $\epsilon_0+\epsilon_1+U$. Cet exemple explique pourquoi une identité apparaît dans le Hamiltonien qubit même lorsque le Hamiltonien fermionique ne contenait pas de constante explicite. Les Hamiltoniens moléculaires réels contiennent aussi des transferts et excitations produisant des chaînes avec $X$ et $Y$.
+\subsection{Pourquoi l'énergie variationnelle est une borne}
+Pour un état normalisé $|\psi\rangle=\sum_k c_k|E_k\rangle$ décomposé dans une base propre, $\sum_k|c_k|^2=1$ et
+\begin{equation}
+\langle H\rangle=\sum_k|c_k|^2E_k\geq E_0\sum_k|c_k|^2=E_0.
+\end{equation}
+Le raisonnement explique les conditions de la borne : même Hamiltonien, normalisation et secteur pertinent. Si le circuit fuit vers un secteur de charge ayant une énergie plus basse, comparer sa moyenne à la référence de la molécule neutre ne constitue plus le même problème variationnel. On contrôle alors $\langle N\rangle$, sa variance ou la probabilité hors secteur ; la seule égalité de l'occupation moyenne ne suffit pas, car une superposition de secteurs peut avoir la bonne moyenne.
+\subsection{Lecture d'une trace d'optimisation}
+Une trace utile conserve le numéro d'évaluation, l'énergie active et totale, la norme des paramètres, l'itération et le départ. Une baisse rapide puis un plateau peut indiquer une convergence, une famille d'états insuffisante ou une difficulté d'optimisation. Le diagnostic se fait en comparant à CASCI et à plusieurs départs. Une courbe qui baisse n'est pas tenue d'être monotone à chaque évaluation : essais de pas, différences finies et mesures stochastiques peuvent produire des remontées.
+Pour un rapport reproductible, le coût total de plusieurs départs comprend tous les départs, même si le tableau principal ne montre que les évaluations du départ sélectionné. La préparation HF/CAS, le mapping et la compilation doivent être chronométrés séparément de l'optimisation.
+
+\section{Mesurer une énergie : comptages, variance et coût}
+\label{sec:mesures}
+\subsection{Du Hamiltonien aux mesures de Pauli}
+Pour $H=\sum_\ell c_\ell P_\ell$, chaque Pauli a des valeurs propres $\pm1$. Une mesure de $Z$ se fait directement ; pour $X$, on applique $H$ avant la mesure ; pour $Y$, on applique $S^\dagger$ puis $H$. Ce sont les rotations réalisées par \texttt{build\_pauli\_measurement\_circuit}. L'identité a une espérance exactement égale à 1 et ne consomme aucun tir.
+\subsection{Reconstruction à partir d'un dictionnaire de comptages}
+Sur $S_\ell$ tirs, si $n_b$ occurrences du bitstring $b$ sont observées,
+\begin{equation}
+\widehat\mu_\ell=\frac1{S_\ell}\sum_b n_b(-1)^{\sum_{q\in\mathrm{supp}(P_\ell)}b_q},\qquad
+\widehat E=E_\mathrm{const}+\sum_\ell c_\ell\widehat\mu_\ell.
+\end{equation}
+La parité ne porte que sur les qubits où le Pauli est différent de $I$. Dans les chaînes affichées par Qiskit, le bit $q$ est à la position \texttt{-(q+1)}. Le code utilise cette même convention pour les labels de Pauli et les comptages.
+\begin{pedagogique}[Exemple numérique illustratif, distinct des résultats du dépôt]
+Pour $Z_0Z_1$, les résultats 00 et 11 contribuent $+1$, les résultats 01 et 10 contribuent $-1$. Avec 40, 35, 15 et 10 occurrences respectivement sur 100 tirs, l'espérance estimée vaut $(40+35-15-10)/100=0.50$. Pour un coefficient $c=0.2$~Ha, la contribution énergétique estimée vaut $0.10$~Ha.
+\end{pedagogique}
+\subsection{Incertitude statistique}
+Pour des ensembles de tirs indépendants par terme et des coefficients réels,
+\begin{equation}
+\operatorname{Var}(\widehat E)=\sum_\ell\frac{c_\ell^2(1-\mu_\ell^2)}{S_\ell}.
+\end{equation}
+Le remplacement des moyennes exactes par leurs estimations donne un diagnostic de l'incertitude, dont la qualité dépend du nombre de tirs. Un intervalle gaussien approximatif n'est pas automatiquement fiable à très petit échantillon. Réduire l'écart-type par dix nécessite environ cent fois plus de tirs à protocole inchangé. Si des termes sont mesurés ensemble, des covariances doivent être incluses ; la formule indépendante ne s'applique plus sans adaptation.
+\subsection{Coût d'une optimisation entière}
+Avec $L'$ termes non identités, $S$ tirs par terme et $N_\mathrm{eval}$ évaluations, le coût simple vaut $N_\mathrm{eval}L'S$ préparations de circuit, avant répétitions et confirmation. La profondeur multiplie ensuite le coût de portes par préparation. Regrouper des termes compatibles et répartir les tirs selon les variances peut réduire ce coût ; ces optimisations doivent être distinguées de l'évaluation terme par terme présente ici.
+\subsection{Le solveur à tirs finis du dépôt}
+\texttt{ShotBasedVQESolver} est une recherche périodique à un angle pour H2Pair : grille grossière, raffinement et confirmation avec une graine indépendante. Les objectifs passent par \texttt{estimate\_energy\_from\_paulis} et des comptages Aer. Une graine commune stabilise les comparaisons entre angles d'un même essai ; elle ne rend pas les essais indépendants. L'évaluation de confirmation évite de ne publier que la fluctuation la plus favorable observée pendant la recherche. Cette classe est présente, mais les scripts de campagne à tirs annoncés par le README ne sont pas tous présents dans la révision examinée ; aucun tableau de performance non archivé n'est présenté comme reproduit.
+
+\section{Bruit et mitigation : modèles et limites}
+\label{sec:bruit}
+\subsection{Bruit de mesure et bruit physique}
+Un nombre fini de tirs crée une fluctuation même avec des portes parfaites. Une erreur de porte ou de lecture modifie en plus la distribution moyenne. Augmenter les tirs réduit la fluctuation autour de cette moyenne, sans supprimer son biais. Le modèle Aer du dépôt associe une dépolarisation aux portes \path{sx/x} et \texttt{cx}, et traite \texttt{rz} comme virtuelle dans cette étude.
+\subsection{Profils synthétiques présents}
+\begin{center}\begin{tabular}{lrrrr}\toprule
+Profil & $p_{1q}$ & $p_{2q}$ & $p(1|0)$ & $p(0|1)$\\\midrule
+ZERO & 0 & 0 & 0 & 0\\
+LOW & 0.0005 & 0.005 & 0.010 & 0.015\\
+MEDIUM & 0.0015 & 0.015 & 0.025 & 0.035\\
+HIGH & 0.005 & 0.050 & 0.050 & 0.070\\\bottomrule
+\end{tabular}\end{center}
+Ces paramètres de \texttt{noise\_models.py} ne sont pas des calibrations d'un appareil. Le paramètre d'un canal dépolarisant Aer ne doit pas être assimilé sans conversion à une infidélité expérimentale de porte. Les erreurs de lecture sont asymétriques : les deux colonnes décrivent des transitions différentes.
+\subsection{Modèle analytique et modèle de portes}
+Le script \texttt{run\_h2\_noisy\_vqe.py} utilise un modèle analytique déterministe et des méthodes ZNE/CDR simplifiées. Il faut le distinguer d'une simulation qui applique effectivement un canal après chaque porte compilée. Les deux peuvent être utiles pédagogiquement, mais ne répondent pas à la même question expérimentale.
+\subsection{Extrapolation à bruit nul}
+Dans un modèle illustratif $E(\lambda)=E_0+a\lambda+b\lambda^2+\cdots$, deux facteurs de bruit distincts permettent l'extrapolation linéaire
+\begin{equation}
+\widehat E_0=\frac{\lambda_2\widehat E(\lambda_1)-\lambda_1\widehat E(\lambda_2)}{\lambda_2-\lambda_1}.
+\end{equation}
+Le biais du modèle d'extrapolation et l'amplification de variance doivent être contrôlés. Faire croître artificiellement le bruit ne garantit pas que les données suivent un polynôme de faible degré. Sur matériel, il faut préciser le mécanisme de changement du bruit et le budget de tirs pour chaque facteur.
+\subsection{Correction calibrée et généralisation}
+Une correction de type CDR apprend une relation entre des observables bruitées et des références classiques sur des circuits d'entraînement. Une correction à un seul point HF ne démontre pas sa validité sur tous les états corrélés. Il faut séparer données d'entraînement et données d'évaluation. Une mitigation peut produire une énergie sous la borne variationnelle : elle doit être évaluée par erreur et incertitude, pas seulement par baisse de l'énergie.
+
+\section{Architecture logicielle et parcours de données}
+\label{sec:architecture}
+\subsection{La chaîne Python et ses contrats}
+\begin{longtable}{p{0.30\linewidth}p{0.62\linewidth}}
+\toprule Objet ou module & Rôle et invariant\\\midrule\endhead
+\texttt{MoleculeSpec} & Atomes, coordonnées, unité, charge, spin, base ; entrée sérialisable indépendante du solveur.\\
+\texttt{ActiveSpaceConfig} & Nombre d'électrons et d'orbitales actives ; sélection canonique ou manuelle.\\
+\texttt{PreparedElectronic}\newline\texttt{Problem} & Intégrales effectives, constante et partition cœur/actif/externe ; énergie totale reconstruite une seule fois.\\
+\texttt{PreparedQuantum}\newline\texttt{Problem} & Opérateur fermionique, \texttt{SparsePauliOp}, mapping, occupation de référence et nombres de particules.\\
+\texttt{PreparedAnsatz} & Circuit, paramètres, excitations et ressources ; indépendant de la minimisation.\\
+\texttt{VQESolverConfig} & Choix SLSQP, tolérance, budget d'itérations et départs.\\
+\texttt{VQEResult} & Résultats par départ, trace, convergence et message ; ne contient pas de remplacement caché par FCI.\\
+\texttt{ActiveSpaceSweep}\newline\texttt{Result} & Références communes et résultats séparés par espace actif, erreurs, ressources et temps.\\
+\texttt{ExperimentResult} & Réponse scientifique sérialisée de la façade ; conserve les avertissements et les résultats partiels.\\\bottomrule
+\end{longtable}
+\subsection{Un exemple Python fondé sur les fonctions présentes}
+\begin{lstlisting}[language=Python]
+from quantum_ald import (
+    LiH, run_hartree_fock, ActiveSpaceConfig,
+    prepare_active_space_problem, prepare_quantum_problem,
+    AnsatzConfig, prepare_ansatz, VQESolverConfig, run_vqe,
+    run_active_space_casci_reference,
+)
+mol = LiH()
+mf, hf_total = run_hartree_fock(mol)
+cfg = ActiveSpaceConfig(2, 2)
+electronic = prepare_active_space_problem(mol, mf, cfg)
+problem = prepare_quantum_problem(electronic)
+ansatz = prepare_ansatz(problem, AnsatzConfig("uccsd", reps=1))
+vqe = run_vqe(problem, ansatz, VQESolverConfig())
+casci = run_active_space_casci_reference(mol, mf, cfg)
+print(vqe.status, vqe.optimal_energy_total, casci)
+\end{lstlisting}
+Cet exemple décrit un chemin d'API inspecté ; il n'est pas présenté comme exécuté dans l'environnement de rédaction. PySCF, OpenFermion et Qiskit sont nécessaires pour cette chaîne. La référence CASCI est calculée séparément pour interpréter l'erreur ; elle ne doit pas devenir un initialiseur du solveur générique.
+\subsection{Balayage d'espaces actifs}
+\texttt{run\_active\_space\_sweep} calcule RHF et la référence FCI optionnelle une fois, puis prépare chaque CAS. Les sorties restent distinctes : une configuration invalide ne doit pas effacer les autres. Le code vérifie la décomposition des erreurs avec une tolérance $10^{-12}$~Ha et diagnostique la borne variationnelle avec une marge $10^{-8}$~Ha. Ce sont des tolérances de contrôle logiciel, pas de nouveaux seuils chimiques.
+\subsection{Façade d'expérience et identité}
+\texttt{ExperimentConfig.from\_dict} valide la demande, puis \texttt{run\_experiment} orchestre le moteur. Le schéma version 1 expose HF, CASCI, FCI optionnel et VQE exact, avec Jordan--Wigner. Les entrées canoniques sont hachées pour identifier une expérience ; temps d'exécution et valeurs de sortie n'en constituent pas l'identité scientifique. Le protocole doit conserver aussi la version du code et des dépendances : deux versions peuvent exécuter différemment une même demande.
+\subsection{Service HTTP optionnel}
+L'adaptateur FastAPI lance le travail dans un exécuteur de threads et publie un identifiant de tâche pour interrogation de l'avancement. La file et les résultats en mémoire sont perdus au redémarrage. Il s'agit d'une frontière d'intégration Python, pas du moteur utilisé par le site statique Q-CHEM Lab. Ajouter un service HTTP ne transforme pas un calcul dense local en calcul distribué.
+
+\section{Q-CHEM Lab : ce qui se passe dans le navigateur}
+\label{sec:browser}
+\subsection{Deux moteurs locaux}
+L'interface React possède un état d'expérience géré par Zustand. Le hook de coordination, nommé \texttt{useChemistry}\allowbreak\texttt{Experiment.ts}, organise ces étapes. Un worker IQCP/WebAssembly calcule les intégrales et RHF ; un autre worker exécute la transformation AO--MO, les calculs corrélés et le VQE. Les calculs scientifiques décrits ici utilisent le CPU du visiteur. L'interface statique GitHub Pages n'est pas une connexion à un processeur quantique.
+\subsection{Secteur de spin et limites}
+Le moteur navigateur utilise une base à $N_\alpha,N_\beta$ fixés, et non le vecteur complet de $2^{2K}$ amplitudes. Il construit une matrice de CI dans ce secteur et applique des rotations d'excitations à un vecteur réel. Les constantes inspectées limitent l'espace actif à 8 orbitales spatiales et la dimension CI à 1200 ; le solveur spectral utilise au plus 260 vecteurs de Lanczos. Les grandes références FCI peuvent être omises avec avertissement tout en laissant calculer des CAS faisables. L'accord numérique et le résidu spectral doivent être examinés avant de qualifier un calcul itératif d'exact à une tolérance donnée.
+Le chemin RHF annoncé par l'interface est restreint aux molécules neutres, fermées, singulets. Un contrat de données plus général ne suffit pas à élargir ce domaine réellement supporté.
+\subsection{Le VQE navigateur diffère du VQE Qiskit Python}
+Le moteur TypeScript applique des rotations d'excitations dans la base CI et minimise par coordonnées périodiques. Le solveur Python générique utilise un circuit Qiskit et SLSQP. Ils n'ont ni la même représentation interne, ni nécessairement la même compilation ou le même coût. Le nombre de qubits affiché décrit l'encodage visé ; il ne prouve pas qu'un registre matériel a été utilisé.
+\subsection{Un point méthodologique déterminant : CASCI intervient dans l'arrêt}
+Le code appelle \texttt{runUccsdVqe(..., casciEnergy)}. La fonction reçoit cette énergie comme \texttt{targetEnergy}. Elle peut arrêter les départs supplémentaires et qualifier la convergence quand $E-E_\mathrm{cible}$ passe sous une tolérance. Le critère intervient également à l'intérieur de l'optimisation.
+\begin{attention}[Interprétation scientifique du démonstrateur]
+L'énergie VQE est bien évaluée sur l'état variationnel : le code ne substitue pas simplement CASCI à cette énergie. En revanche, CASCI fournit une information sur l'objectif pour arrêter la recherche. Ce protocole est assisté par une référence classique connue. Son nombre d'évaluations et son taux de convergence ne doivent pas être présentés comme ceux d'un VQE autonome pour un système dont la solution exacte est inconnue.
+\end{attention}
+Pour un benchmark autonome, il faudrait retirer cette cible des décisions d'optimisation et d'arrêt, fixer le budget et les critères avant le calcul, puis comparer à CASCI après l'exécution. Cette amélioration est une recommandation ; le présent travail de rapport ne modifie pas le dépôt.
+\subsection{Traçabilité du moteur WebAssembly}
+Le répertoire \path{public/wasm/} documente la révision IQCP embarquée et ses empreintes SHA-256. Cette provenance est importante : les intégrales et RHF du navigateur ne proviennent pas de PySCF. Un test croisé doit comparer même géométrie, unités, base, charge, multiplicité et conventions de tenseurs avant d'attribuer un écart au VQE.
+
+\section{Résultats H2 : données archivées et interprétation}
+\label{sec:h2}
+\subsection{Géométrie réellement utilisée}
+\path{data/geometries/h2.xyz} fixe $R=0.74$~\AA. La répulsion nucléaire du JSON vaut environ $0.715104339081$~Ha ; elle est cohérente avec cette distance. Le point $0.735$~\AA{} du balayage est un autre calcul. Les énergies et la distance de chaque calcul doivent rester associées lors d'une comparaison.
+\begin{center}\begin{tabular}{lr}\toprule
+Méthode, à $0.74$~\AA & Énergie totale (Ha)\\\midrule
+RHF & $-1.1167593073964253$\\
+FCI PySCF & $-1.1372838344885023$\\
+Diagonalisation locale & $-1.1372838344885015$\\
+Fallback variationnel & $-1.1372838344884644$\\\bottomrule
+\end{tabular}\end{center}
+Les écarts archivés valent $8.88\times10^{-16}$~Ha pour la diagonalisation et $3.80\times10^{-14}$~Ha pour le fallback. La répulsion nucléaire s'ajoute à l'énergie électronique $-1.8523881735695835$~Ha pour obtenir l'énergie totale FCI. L'écart RHF--FCI vaut $0.0205245270920771$~Ha. Il décrit la corrélation manquante dans cette base, pas toute l'erreur par rapport à l'expérience.
+\subsection{Courbe d'énergie et minimum échantillonné}
+Le CSV fournit huit distances entre $0.3$ et $2.5$~\AA. Le minimum de cet échantillon est à $0.735$~\AA, avec $E_\mathrm{FCI}=-1.1373060357534$~Ha. Cela ne constitue pas une optimisation continue de géométrie. L'écart maximal fallback--FCI est $6.31\times10^{-12}$~Ha. La diagonalisation reste à environ $10^{-15}$~Ha.
+\begin{center}\small\begin{tabular}{rrrr}\toprule $R$ (\AA) & RHF (Ha) & FCI (Ha) & $|E_\mathrm{fallback}-E_\mathrm{FCI}|$\\\midrule
+0.300 & $-0.593827759$ & $-0.601803711$ & $9.33\times10^{-15}$ \\
+0.500 & $-1.042996275$ & $-1.055159794$ & $4.31\times10^{-14}$ \\
+0.700 & $-1.117349035$ & $-1.136189454$ & $3.11\times10^{-14}$ \\
+0.735 & $-1.116998997$ & $-1.137306036$ & $3.91\times10^{-14}$ \\
+1.000 & $-1.066108649$ & $-1.101150330$ & $1.33\times10^{-15}$ \\
+1.500 & $-0.910873555$ & $-0.998149353$ & $6.31\times10^{-12}$ \\
+2.000 & $-0.783792654$ & $-0.948641112$ & $6.66\times10^{-16}$ \\
+2.500 & $-0.702943600$ & $-0.936054920$ & $0$ \\
+\bottomrule\end{tabular}\end{center}
+
+\begin{figure}[htbp]\centering
+\setlength{\unitlength}{1mm}
+\begin{picture}(135,83)
+\put(16,13){\vector(1,0){110}}
+\put(16,13){\vector(0,1){61}}
+\put(47,0){\small Distance H--H (\AA)}
+\put(0,78){\small Énergie totale (Ha)}
+\put(27.41,13){\line(0,-1){1}}
+\put(24.41,8){\small 0.5}
+\put(50.24,13){\line(0,-1){1}}
+\put(47.24,8){\small 1}
+\put(73.07,13){\line(0,-1){1}}
+\put(70.07,8){\small 1.5}
+\put(95.89,13){\line(0,-1){1}}
+\put(92.89,8){\small 2}
+\put(118.72,13){\line(0,-1){1}}
+\put(115.72,8){\small 2.5}
+\put(16,21.77){\line(-1,0){1}}
+\put(2,20.77){\small $-1.1$}
+\put(16,30.54){\line(-1,0){1}}
+\put(2,29.54){\small $-1.0$}
+\put(16,39.31){\line(-1,0){1}}
+\put(2,38.31){\small $-0.9$}
+\put(16,48.08){\line(-1,0){1}}
+\put(2,47.08){\small $-0.8$}
+\put(16,56.85){\line(-1,0){1}}
+\put(2,55.85){\small $-0.7$}
+\put(16,65.62){\line(-1,0){1}}
+\put(2,64.62){\small $-0.6$}
+\color{blue}
+\put(18.283,66.157){\circle*{1.2}}
+\put(27.413,26.768){\circle*{1.2}}
+\put(36.543,20.248){\circle*{1.2}}
+\put(38.141,20.279){\circle*{1.2}}
+\put(50.239,24.741){\circle*{1.2}}
+\put(73.065,38.354){\circle*{1.2}}
+\put(95.891,49.498){\circle*{1.2}}
+\put(118.717,56.588){\circle*{1.2}}
+\qbezier(18.283,66.157)(22.848,46.462)(27.413,26.768)
+\qbezier(27.413,26.768)(31.978,23.508)(36.543,20.248)
+\qbezier(36.543,20.248)(37.342,20.263)(38.141,20.279)
+\qbezier(38.141,20.279)(44.190,22.510)(50.239,24.741)
+\qbezier(50.239,24.741)(61.652,31.548)(73.065,38.354)
+\qbezier(73.065,38.354)(84.478,43.926)(95.891,49.498)
+\qbezier(95.891,49.498)(107.304,53.043)(118.717,56.588)
+\color{red}
+\put(18.283,65.457){\circle*{1.2}}
+\put(27.413,25.701){\circle*{1.2}}
+\put(36.543,18.596){\circle*{1.2}}
+\put(38.141,18.498){\circle*{1.2}}
+\put(50.239,21.668){\circle*{1.2}}
+\put(73.065,30.701){\circle*{1.2}}
+\put(95.891,35.042){\circle*{1.2}}
+\put(118.717,36.146){\circle*{1.2}}
+\qbezier(18.283,65.457)(22.848,45.579)(27.413,25.701)
+\qbezier(27.413,25.701)(31.978,22.149)(36.543,18.596)
+\qbezier(36.543,18.596)(37.342,18.547)(38.141,18.498)
+\qbezier(38.141,18.498)(44.190,20.083)(50.239,21.668)
+\qbezier(50.239,21.668)(61.652,26.185)(73.065,30.701)
+\qbezier(73.065,30.701)(84.478,32.871)(95.891,35.042)
+\qbezier(95.891,35.042)(107.304,35.594)(118.717,36.146)
+\put(87,70){\color{blue}\small RHF}
+\put(106,70){\color{red}\small FCI}
+\color{black}
+\end{picture}
+\caption{Courbe tracée directement à partir du CSV archivé. Les segments relient les points sans constituer une interpolation physique contrôlée. Les résultats locaux et fallback coïncident avec FCI à l'échelle du graphique.}
+\end{figure}
+\subsection{Ce que montre la dissociation}
+À grande distance, RHF fermé conserve une orbitale doublement occupée délocalisée et décrit mal la corrélation statique de la liaison étirée. FCI combine les configurations nécessaires dans la base. Les points montrent cette séparation progressive, mais $2.5$~\AA{} n'est pas une limite asymptotique certifiée. Une énergie de dissociation quantitative exigerait la référence des fragments calculée de façon cohérente et une étude de convergence en distance et en base.
+\subsection{Le JSON Qiskit archivé n'est pas le résultat du script courant}
+\path{results/tables/h2_qiskit_vqe_results.json} décrit \texttt{TwoLocal(ry,cz,linear)} avec COBYLA : énergie totale $-1.1200678219201052$~Ha, soit une amélioration de $0.0033085$~Ha sur HF, mais une erreur de $0.0172160$~Ha par rapport à FCI. Le statut est \texttt{REFERENCE\_ONLY} et \texttt{near\_fci=false}. Cette erreur dépasse largement $1.6\times10^{-3}$~Ha.
+Le script actuel \texttt{run\_h2\_qiskit\_vqe.py} demande au contraire \texttt{h2\_pair} et rapporte Nelder--Mead avec plusieurs départs. Son résultat doit être régénéré avant d'attribuer au code courant la performance d'un ancien JSON, ou de considérer que le nouveau circuit a déjà produit un résultat archivé de précision FCI.
+
+\section{Résultats LiH : validation correcte du CAS et corrélation manquante}
+\label{sec:lih}
+\subsection{Système et coût}
+LiH est neutre à $R=1.64$~\AA{} dans le fichier XYZ, avec 4 électrons, 6 orbitales spatiales et 12 spin-orbitales en STO-3G. Le secteur à $N=4$ contient 495 déterminants. Le script historique omet la diagonalisation locale complète au-delà du seuil 100, mais calcule FCI avec PySCF. Il faut distinguer le coût de ce constructeur dense du coût d'une implémentation FCI spécialisée.
+\subsection{Décomposition numérique du CAS(2,2)}
+Les valeurs suivantes proviennent de \path{results/lih_validation_summary.json} :
+\begin{center}\begin{tabular}{lr}\toprule
+Quantité & Valeur (Ha)\\\midrule
+RHF complet & $-7.860313085506852$\\
+FCI complet & $-7.881458734731662$\\
+Répulsion nucléaire & $+0.968007093146342$\\
+Constante cœur et noyaux & $-6.812098066992091$\\
+Énergie électronique active locale & $-1.048499481137512$\\
+Total CASCI PySCF & $-7.860597548129602$\\
+Total CASCI local & $-7.860597548129602$\\\bottomrule
+\end{tabular}\end{center}
+La somme active plus constante reproduit le total à l'arrondi flottant. En retranchant $E_\mathrm{nuc}$ de la constante, on obtient la contribution électronique du cœur d'environ $-7.780105160138433$~Ha. Ajouter encore $E_\mathrm{nuc}$ au total CASCI créerait une erreur de presque un Hartree.
+\subsection{Ce qui est validé, ce qui reste approximatif}
+L'accord local--PySCF est nul dans l'artefact : le Hamiltonien réduit et sa comptabilité énergétique sont cohérents avec CASCI pour cet espace. L'erreur par rapport à FCI complet reste
+\begin{equation}
+E_\mathrm{CASCI}-E_\mathrm{FCI}=0.020861186602060~\mathrm{Ha},
+\end{equation}
+soit environ $13.1$~kcal/mol. La fraction de corrélation récupérée vaut
+\begin{equation}
+f_\mathrm{corr}=\frac{E_\mathrm{CASCI}-E_\mathrm{HF}}{E_\mathrm{FCI}-E_\mathrm{HF}}
+\simeq0.01345254=1.345254\,\%.
+\end{equation}
+Le numérateur et le dénominateur sont négatifs. Cette fraction mesure une amélioration par rapport à HF ; elle n'est ni un pourcentage de l'énergie totale ni un score universel de qualité. Ici, geler le cœur et restreindre les virtuelles élimine la majeure partie de la corrélation de référence. La proximité numérique des corrélations H$_2$ et LiH ne permet pas de déduire que leurs mécanismes sont identiques.
+\subsection{CAS(2,3), CAS(2,4) et VQE générique : annonces du README}
+Le README donne des énergies CASCI d'environ $-7.861374706823$ et $-7.862124150292$~Ha et annonce un accord VQE--CASCI très précis sur ces espaces. Le code des préparateurs et du solveur générique est présent. En revanche, les chemins annoncés \path{scripts/run_lih_exact_vqe.py}, \path{scripts/run_lih_active_space_sweep.py} et \path{results/lih_vqe_exact_validation.json} ne figurent pas dans cette révision. Ces chiffres restent des résultats documentés par le README, non une validation reproduite ou vérifiable par l'artefact correspondant dans la révision étudiée. Il faut rétablir une campagne versionnée avant de les utiliser comme résultats principaux.
+
+\section{Validation, reproduction et protocole expérimental}
+\label{sec:validation}
+\subsection{Matrice de contrôle}
+\begin{longtable}{p{0.24\linewidth}p{0.37\linewidth}p{0.30\linewidth}}\toprule
+Couche & Contrôle utile & Ce qu'il protège\\\midrule\endhead
+Géométrie & Distances et unités, $N=\sum_AZ_A-Q$ & Mauvais système ou charge.\\
+SCF & Convergence, occupation, $C^\dagger SC=I$ & Référence incohérente.\\
+Intégrales & Formes, symétries, permutation explicite & Conventions chimiques.\\
+Hamiltonien & Hermiticité, énergie HF, commutateur avec $N$ & Signes et secteur.\\
+Espace actif & Même CASCI, constante ajoutée une fois & Erreur de cœur gelé.\\
+Mapping & Spectres comparés dans même secteur & Erreur de traduction qubits.\\
+Ansatz & Norme, populations, fuite hors secteur & Circuit et ordre des qubits.\\
+VQE exact & Énergie initiale, trace, convergence, départs & Optimisation fragile.\\
+Mesures & Moyenne, variance, graines indépendantes & Biais et sous-estimation du coût.\\
+Interface & Résultats partiels, erreurs, exports & Succès affiché à tort.\\\bottomrule
+\end{longtable}
+\subsection{Une chaîne de validation partiellement indépendante}
+Le Hamiltonien local et PySCF CASCI partagent les intégrales fournies par PySCF ; ils ne constituent pas deux calculs entièrement indépendants de chimie ab initio. Leur accord teste fortement la construction many-body, les signes et les constantes. Il ne détecterait pas une erreur commune aux intégrales d'entrée. La comparaison avec IQCP offre une autre implémentation possible, sous réserve d'aligner précisément les conventions.
+\subsection{Commandes existantes à utiliser pour une reproduction}
+\begin{lstlisting}[language=bash]
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev,chemistry,quantum]"
+python scripts/validate_h2_pipeline.py
+python scripts/run_h2_energy_curve.py
+python scripts/validate_lih_pipeline.py
+python scripts/validate_jw_h2.py
+python scripts/run_h2_qiskit_vqe.py
+python scripts/run_h2_noisy_vqe.py
+python scripts/reproduce_scientific_results.py --strict
+python -m pytest -q
+\end{lstlisting}
+Le script de reproduction inspecté orchestre le catalogue de proxies, H$_2$, sa courbe, LiH CASCI, Jordan--Wigner, le VQE Qiskit H$_2$ et le modèle analytique bruité. Il ne constitue pas une campagne exhaustive du VQE générique ni de tous les modèles à tirs finis. Les dépendances optionnelles absentes peuvent conduire à des calculs omis ; le mode strict doit être examiné avec les sorties détaillées, pas seulement le code de retour global.
+\subsection{Ce qui a été exécuté pendant la rédaction}
+Le dépôt a été récupéré à la révision indiquée et les fichiers ont été inspectés. Une tentative de \texttt{python -m pytest -q} n'a pas pu démarrer car \texttt{pytest} n'est pas installé dans l'environnement d'analyse. Aucun nouveau résultat scientifique n'est donc attribué à cette tentative. Les chiffres des sections H$_2$ et LiH sont les valeurs archivées, relues et contrôlées arithmétiquement. La compilation LaTeX est contrôlée séparément de la validité scientifique des calculs.
+\subsection{Fiche minimale à joindre à une expérience}
+Une expérience partageable doit fournir : révision Git ; versions Python/Node et bibliothèques ; géométrie en clair et unité ; charge, spin et base ; partition cœur/actif/externe ; convention des tenseurs et ordre des qubits ; ansatz et ordre des excitations ; backend ; optimiseur, tolérances et budget ; graines ; statut de convergence ; références ; erreurs et incertitudes ; ressources et temps avec machine utilisée. Les résultats d'échecs et les configurations omises font partie du bilan.
+\subsection{Comparer Python et navigateur de façon équitable}
+On aligne d'abord les intégrales, RHF, la constante et CASCI. Ensuite on compare l'énergie d'un même état ou d'une même liste d'excitations avec des paramètres imposés. Enfin seulement, on compare les optimisations. Deux algorithmes peuvent retrouver la même énergie finale tout en ayant des coûts non comparables. La référence CASCI dans l'arrêt navigateur doit être retirée pour mesurer une performance autonome comparable à celle du solveur Python.
+
+\section{Complexité et dimensionnement : ce que coûte chaque représentation}
+\label{sec:discussion}
+\subsection{Vecteur et matrice sont deux coûts différents}
+Pour une dimension $d$, un vecteur réel double occupe $8d$ octets et une matrice dense réelle $8d^2$ octets, hors surcoûts. Un vecteur complexe double occupe $16d$ octets. Les exemples suivants ne comprennent ni intégrales ni espaces de travail de diagonalisation :
+\begin{center}\small\begin{tabular}{lrrr}\toprule
+Secteur à $N$ fixé & $d$ & Vecteur réel & Matrice réelle\\\midrule
+H$_2$ STO-3G & 6 & 48 octets & 288 octets\\
+LiH STO-3G & 495 & 3960 octets & 1.96 Mo\\
+H$_2$O STO-3G & 1001 & 8008 octets & 8.02 Mo\\
+CAS(2,4) & 28 & 224 octets & 6272 octets\\\bottomrule
+\end{tabular}\end{center}
+Pour H$_2$O, $\binom{14}{10}=1001$ ; le secteur $N_\alpha=N_\beta=5$ a dimension $\binom75^2=441$. Cette distinction corrige les confusions entre espace complet, nombre total fixé et populations de spin fixées. Le coût naïf d'une diagonalisation dense augmente typiquement comme $d^3$, tandis que les approches itératives exploitent une structure différente.
+\subsection{Réduction de qubits et sélection physique}
+Dans Jordan--Wigner direct, CAS$(n_e,n_o)$ exige $2n_o$ qubits, même si la dimension physique est bien inférieure à $2^{2n_o}$. Des symétries ou encodages spécialisés peuvent réduire ce registre ; ils doivent être explicitement implémentés. Le fait que $\lceil\log_2 d\rceil$ qubits suffisent abstraitement à coder $d$ états ne donne pas gratuitement un Hamiltonien local et un circuit efficace.
+\subsection{Où investir le calcul}
+La chimie classique prépare les intégrales ; la sélection active contrôle l'approximation ; le simulateur vérifie le circuit ; les mesures déterminent le budget statistique. Le choix d'un accélérateur HPC ou QPU dépend du goulet réel. Pour les tailles archivées, les références classiques sont abordables. Il n'y a pas lieu d'inférer un gain quantique à partir de la seule présence de qubits dans le modèle.
+
+\section{De ces tests à une étude ALD défendable}
+\label{sec:limites}
+\subsection{Ce qu'un proxy représente}
+H$_2$O peut représenter une petite chimie hydroxyle ; LiH teste une liaison hétéroatomique ; Al--O--H apporte une composition liée à des motifs d'oxyde. Ces analogies orientent des tests numériques. Elles ne reproduisent pas automatiquement une adsorption de précurseur, la coordination d'une surface, sa charge ou ses conditions thermodynamiques.
+\subsection{Énergie de réaction et barrière}
+Pour une réaction équilibrée, $\Delta E=\sum_\mathrm{produits}E_i-\sum_{\text{réactifs}}E_i$. Une barrière électronique vaut $E_\mathrm{TS}-E_{\text{réactifs}}$ après identification d'un état de transition. Pour une énergie libre, on ajoute les contributions vibrationnelles, thermiques et entropiques selon un protocole adapté. Une énergie moléculaire isolée ne suffit pas à prédire une vitesse de croissance ALD.
+\subsection{Pourquoi la cohérence des modèles est essentielle}
+Une différence d'énergie n'est exploitable que si les fragments utilisent des bases, charges et espaces actifs compatibles. Le nombre d'orbitales pertinentes peut changer au cours d'une réaction. Une sélection canonique automatique par indices peut alors changer de caractère chimique et créer des discontinuités. Il faut suivre les orbitales, contrôler leurs occupations et comparer plusieurs sélections ; AVAS est une piste disponible dans la bibliothèque, sans être une validation automatique du choix.
+\subsection{Étapes de recherche recommandées}
+\begin{enumerate}
+\item Synchroniser README, scripts et résultats ; régénérer les JSON à partir du code courant.
+\item Établir une comparaison Python--IQCP des intégrales et CASCI pour quelques géométries fixes.
+\item Produire une campagne LiH versionnée séparant erreur solveur, espace actif et coût.
+\item Comparer les protocoles VQE avec critères d'arrêt indépendants de CASCI.
+\item Mesurer le coût à tirs finis puis tester des modèles de bruit, en conservant les incertitudes.
+\item Choisir une réaction proxy chimiquement motivée et vérifier la convergence des différences d'énergie.
+\item Introduire un cluster de surface ou un traitement d'environnement seulement après ces contrôles.
+\end{enumerate}
+
+\section{Bilan et points à retenir}
+\label{sec:bilan}
+Le dépôt constitue un socle de recherche et un outil pédagogique dont plusieurs couches sont identifiables et réutilisables. Les artefacts H$_2$ établissent l'accord du constructeur local avec FCI ; le CAS LiH établit la cohérence du cœur gelé avec PySCF. La bibliothèque contient désormais davantage que le fallback initial : contrats préparés, circuits, solveur générique et primitives de mesure.
+Les principales limites observables sont le secours exact possible du fallback historique, la cohérence documentaire incomplète, l'ancien résultat Qiskit encore archivé, l'absence de certaines campagnes annoncées et l'usage d'une cible CASCI dans l'arrêt navigateur. L'étude actuelle n'établit ni précision industrielle ALD, ni exécution QPU, ni avantage quantique. La valeur scientifique immédiate est la traçabilité d'une chaîne de modèles et la possibilité d'identifier précisément pourquoi un résultat est bon, approximatif ou non encore établi.
+
+\appendix
+\section{Guide de lecture des fichiers}
+\begin{longtable}{p{0.42\linewidth}p{0.50\linewidth}}\toprule
+Fichier dans le dépôt & Question à laquelle il répond\\\midrule\endhead
+\path{src/quantum_ald/molecule_loader.py} & Comment géométrie, charge, spin et base définissent-ils la molécule ?\\
+\path{src/quantum_ald/classical_methods.py} & Où sont les appels HF, CASCI, CASSCF et FCI ?\\
+\path{src/quantum_ald/electronic_structure.py} & Quelle convention pour les intégrales et les spins ?\\
+\path{src/quantum_ald/active_space.py} & Comment le cœur et les orbitales actives sont-ils préparés ?\\
+\path{src/quantum_ald/hamiltonian_mapping.py} & Comment les opérateurs et matrices many-body sont-ils construits ?\\
+\path{src/quantum_ald/quantum_problem.py} & Quelle référence et quelle constante sont transmises au solveur ?\\
+\path{src/quantum_ald/ansatz.py} & Comment référence et UCCSD sont-ils construits et comptés ?\\
+\path{src/quantum_ald/generic_vqe.py} & Comment l'optimisation exacte et les départs sont-ils gérés ?\\
+\path{src/quantum_ald/pauli_measurement.py} & Comment les comptages deviennent-ils une énergie ?\\
+\path{src/quantum_ald/shot_vqe_solver.py} & Comment optimiser à partir de mesures finies ?\\
+\path{src/quantum_ald/experiment.py} & Comment demander et sérialiser une expérience ?\\
+\path{qchem-lab/src/lib/browserQuantumChemistry.ts} & Comment le moteur corrélé navigateur fonctionne-t-il ?\\\bottomrule
+\end{longtable}
+\section{Glossaire pour une première lecture}
+\begin{description}
+\item[Amplitude.] Coefficient d'un état de base dans une fonction d'onde ; son module carré donne une probabilité dans cette base.
+\item[Ansatz.] Famille d'états accessibles en réglant des paramètres. Une famille insuffisante peut limiter l'énergie même si l'optimiseur fonctionne parfaitement.
+\item[Base atomique.] Ensemble fini de fonctions spatiales utilisées pour approcher les orbitales ; différent de la base de déterminants many-body.
+\item[CAS.] Choix d'un nombre d'électrons actifs et d'orbitales actives, avec occupations du cœur et des externes fixées.
+\item[CASCI.] Résolution complète des configurations dans le CAS à orbitales fixées.
+\item[CASSCF.] Optimisation conjointe des configurations actives et des orbitales.
+\item[Corrélation statique.] Besoin de plusieurs configurations importantes, notamment lors d'une rupture de liaison ; un seul déterminant est insuffisant.
+\item[Corrélation dynamique.] Ajustement fin de l'évitement électronique au-delà d'un déterminant de référence.
+\item[Déterminant.] État antisymétrique construit à partir de spin-orbitales occupées.
+\item[Espérance.] Moyenne théorique d'une observable dans un état, différente du résultat d'une mesure individuelle.
+\item[FCI.] Résolution complète du modèle électronique dans la base finie et le secteur choisis.
+\item[Hamiltonien.] Opérateur d'énergie ; sa représentation matricielle dépend de la base.
+\item[Jordan--Wigner.] Encodage des occupations et signes fermioniques dans des opérateurs de qubits.
+\item[Pauli.] Matrices $I,X,Y,Z$ ; leurs produits tensoriels forment une base d'opérateurs sur les qubits.
+\item[QPU.] Processeur quantique matériel, distinct d'un simulateur exécuté sur CPU.
+\item[RHF.] Hartree--Fock restreint fermé : mêmes orbitales spatiales pour les deux spins d'une paire.
+\item[SCF.] Itération d'auto-cohérence du champ moyen.
+\item[Secteur.] Sous-espace respectant des nombres quantiques fixés, par exemple le nombre d'électrons.
+\item[Shot ou tir.] Une préparation et mesure individuelle du circuit.
+\item[Statevector.] Représentation explicite des amplitudes d'un état pur sur ordinateur classique.
+\item[Transpilation.] Transformation d'un circuit vers une base de portes et, éventuellement, une connectivité matérielle.
+\item[UCCSD.] Famille variationnelle unitaire fondée sur les excitations simples et doubles.
+\item[WASM.] Format d'exécution permettant ici un moteur numérique local dans le navigateur.
+\end{description}
+\section{Questions fréquentes et réponses concrètes}
+\paragraph{Deux électrons signifient-ils deux qubits ?}
+Non. En Jordan--Wigner direct, un qubit représente une spin-orbitale, occupée ou vide. H$_2$/STO-3G a deux électrons mais quatre spin-orbitales, donc quatre qubits avant réduction supplémentaire.
+\paragraph{FCI est-il exact pour la vraie molécule ?}
+Il est exact à la tolérance numérique pour le Hamiltonien dans une base finie et sous les approximations retenues. L'erreur de base, les approximations physiques et les conditions expérimentales restent à examiner.
+\paragraph{Pourquoi ne pas utiliser simplement le nombre de Pauli comme coût ?}
+Il manque les coefficients, variances, tirs, profondeur du circuit et évaluations de l'optimiseur. Deux Hamiltoniens ayant le même nombre de termes peuvent coûter très différemment à mesurer.
+\paragraph{Pourquoi CASCI sert-il encore si l'on veut VQE ?}
+Sur les petits cas, il fournit une référence contrôlée permettant de tester le solveur. Pour une grande étude où CASCI est inaccessible, on ne peut plus utiliser cette référence comme oracle d'arrêt ; il faut des critères autonomes.
+\paragraph{Une belle courbe de convergence prouve-t-elle que le code est correct ?}
+Non. Un optimiseur peut converger sur un Hamiltonien erroné. Il faut contrôler les intégrales, les constantes, les secteurs et les références avant d'interpréter la courbe.
+\paragraph{Peut-on envoyer directement ce modèle sur n'importe quel QPU ?}
+Il faut un adaptateur de fournisseur, compiler les circuits, choisir les mesures et tirs, gérer les tâches et conserver les calibrations. Un bouton d'interface ou un nombre de qubits ne fournit pas ces étapes.
+\paragraph{Que signifie un résultat partiel ?}
+Certaines étapes ont réussi alors qu'une référence ou une configuration a été omise ou a échoué. Les champs absents doivent rester identifiables, et le tableau de bord ne doit pas les remplacer par des zéros.
+\section{Références et provenance documentaire}
+Les sources de code et de données de ce rapport sont accessibles à la révision indiquée en page de titre. Les liens ci-dessous décrivent les concepts et outils ; les nombres expérimentaux du rapport proviennent des fichiers du dépôt, et non des documentations des bibliothèques.
+\begin{thebibliography}{99}
+\bibitem{repo} K. El Houdaigui, \emph{quantum-ald-simulation}, révision \nolinkurl{b9aac29723e723baf5f92b0c4a4b236ca8d69362}. \url{https://github.com/karimelhoudaigui/quantum-ald-simulation}
+\bibitem{pyscf} PySCF, documentation et code de chimie électronique. \url{https://pyscf.org/}
+\bibitem{qiskit} Qiskit, bibliothèque de circuits et primitives. \url{https://github.com/Qiskit/qiskit}
+\bibitem{nature} Qiskit Nature, problèmes fermioniques et ansatz de chimie. \url{https://github.com/qiskit-community/qiskit-nature}
+\bibitem{openfermion} OpenFermion, opérateurs fermioniques et transformations. \url{https://github.com/quantumlib/OpenFermion}
+\bibitem{iqcp} IQCP, moteur de chimie embarqué par Q-CHEM Lab ; révision et empreintes dans \path{qchem-lab/public/wasm/README.md}. \url{https://github.com/ExaPsi/IQCP}
+\bibitem{Peruzzo2014} A. Peruzzo et al., « A variational eigenvalue solver on a photonic quantum processor », \emph{Nature Communications} 5, 4213 (2014).
+\bibitem{McArdle2020} S. McArdle et al., « Quantum computational chemistry », \emph{Reviews of Modern Physics} 92, 015003 (2020).
+\end{thebibliography}
+\end{document}
